@@ -1,0 +1,180 @@
+#import "theme.typ": *
+
+#let logo = image("../assets/docdes.svg", width: 28mm, alt: "DocDes")
+#let is-cover() = query(<docdes-cover>).any(mark => mark.location().page() == here().page())
+#let separator = context line(length: 19mm, stroke: 1.2pt + if is-cover() { cover-frame } else { accent })
+
+#let running-head(date, font-date) = grid(
+  columns: (1fr, auto), align: horizon, row-gutter: 1mm,
+  logo,
+  text(font: font-date, size: 11.5pt, fill: muted, tracking: 0.02em,
+    date.display("[year] / [month] / [day]")),
+  grid.cell(colspan: 2, rect(width: 100%, height: 2pt, fill: header-gradient)),
+)
+
+#let running-foot(font-page) = context {
+  // Typst 在有脚注的页面自动绘制分隔线，空页脚则在同侧补一条。
+  let p = here().page()
+  let has-notes = query(footnote).any(n => n.location().page() == p)
+  grid(
+    columns: (1fr, auto), align: horizon,
+    if not has-notes { separator },
+    text(font: font-page, size: 10.5pt, fill: muted)[
+      #text(12pt, weight: "bold", fill: ink, two-digits(counter(page).get().first()))
+      \/ #two-digits(counter(page).final().first())
+    ],
+  )
+}
+
+// 目录和正文共用章号栏、标题栏与下方的两段分隔线。
+#let chapter-row(
+  prefix, title, number-font: "Impact", number-size: 26pt,
+  number-color: chapter-red, number-width: 11mm, ruled: true, rule-paint: rule,
+) = grid(
+  columns: (number-width, 1fr), column-gutter: 16mm - number-width, row-gutter: 3.5mm,
+  align: horizon,
+  if prefix != none {
+    text(font: number-font, size: number-size, weight: "bold", fill: number-color, prefix)
+  },
+  title,
+  ..if ruled {
+    (line(length: 100%, stroke: 1.2pt + black), line(length: 100%, stroke: 0.65pt + rule-paint))
+  } else { () },
+)
+
+#let contents-row(it, font-page) = {
+  let chapter = it.level == 1
+  let prefix = it.prefix()
+  let size = if chapter { 14.5pt } else { 10.8pt }
+  let indent = (it.level - 1) * 7mm
+  let leader = (paint: contents-gradient, thickness: 0.55pt, dash: (2.5pt, 2.2pt))
+  link(it.element.location(), block(
+    width: 100%, breakable: false,
+    above: if chapter { 6mm } else { 0pt }, below: 0pt,
+    inset: if chapter { (bottom: 1.5mm) } else { (y: 2.4mm) },
+    chapter-row(
+      prefix, ruled: chapter, rule-paint: contents-gradient,
+      pad(left: indent, grid(
+        columns: (auto, 1fr, auto), column-gutter: 3mm, align: horizon,
+        text(size, fill: if chapter { ink } else { muted },
+          weight: if chapter { 500 } else { 400 }, it.body()),
+        line(length: 100%, stroke: leader),
+        text(font: font-page, size: size + 2pt, fill: if chapter { ink } else { muted },
+          weight: if chapter { 700 } else { 400 }, it.page()),
+      )),
+    ),
+  ))
+}
+
+/// A4 策划书。margin 接受 Typst page.margin 支持的长度或字典。
+#let docdes(
+  title: none,
+  author: (),
+  date: datetime.today(),
+  margin: (x: 22mm, top: 32mm, bottom: 25mm),
+  font-zh: "LXGW WenKai Lite",
+  font-en: "Times New Roman",
+  font-date: "Segoe Script",
+  font-page: "Segoe Script",
+  body,
+) = {
+  set document(title: title, author: author)
+  set text(
+    lang: "zh", region: "CN", size: 11.8pt, fill: body-color,
+    font: ((name: font-en, covers: "latin-in-cjk"), font-zh),
+  )
+  set par(leading: 0.87em, spacing: 1em, justify: true)
+  set page(
+    paper: "a4", margin: margin, fill: glacier-gray,
+    header: running-head(date, font-date), header-ascent: 20%,
+    footer: running-foot(font-page), footer-descent: 34%,
+  )
+  set footnote.entry(separator: separator, clearance: 5mm, gap: 2mm)
+  show footnote.entry: set text(size: 9pt, fill: muted)
+  show footnote.entry: set par(leading: 0.6em, justify: false)
+  show footnote: set text(fill: accent)
+
+  set heading(numbering: none)
+  show heading.where(level: 1): set heading(numbering: (n, ..rest) => two-digits(n))
+  show heading: set text(fill: ink, weight: 700)
+  show heading.where(level: 1): set block(above: 1.6em, below: 5mm, breakable: false)
+  show heading.where(level: 1): it => context {
+    set text(size: 25pt, fill: ink)
+    if it.numbering == none {
+      it.body
+    } else {
+      chapter-row(counter(heading).display(it.numbering), it.body,
+        number-size: 32pt, number-width: 12.5mm)
+    }
+  }
+  show heading.where(level: 2): set text(size: 15pt)
+  show heading.where(level: 2): set block(above: 1.7em, below: 0.8em)
+  show outline.entry: it => {
+    if it.element.func() == heading { contents-row(it, font-page) } else { it }
+  }
+  show strong: set text(fill: ink, weight: 650)
+  // 仅将图表前缀和编号设为黑色，保留说明文字和自定义分隔符的样式。
+  show figure.caption: it => context {
+    if it.supplement == none or it.numbering == none {
+      it
+    } else {
+      supplement-label[#it.supplement~#it.counter.display(it.numbering)]
+      it.separator
+      it.body
+    }
+  }
+  set table(
+    stroke: (x: none, y: 0.55pt + rule),
+    inset: (x: 3mm, y: 3.6mm),
+  )
+  show table: set text(size: 10.5pt)
+  show table: set par(justify: false, leading: 0.55em)
+  show table.cell.where(y: 0): set text(weight: 600, fill: accent)
+  body
+}
+
+// 题签与副标题和主标题左对齐，保留上下间距。
+#let cover-label(body, large: false) = box(
+  inset: (y: if large { 3.6mm } else { 2.5mm }),
+  text(
+    size: if large { 30pt } else { 17pt },
+    tracking: if large { 0.05em } else { 0.12em },
+    top-edge: "bounds", bottom-edge: "bounds", fill: cover-accent, body,
+  ),
+)
+
+/// 封面可单独使用，插图放在调用方，方便替换项目素材。
+#let cover(title, kicker: none, subtitle: none, artwork: none, intro: none) = {
+  pagebreak(weak: true)
+  [#metadata(none) <docdes-cover>]
+  v(0.45fr)
+  grid(
+    columns: (1fr,), row-gutter: 7mm,
+    ..(
+      if kicker != none { cover-label(kicker) },
+      text(54pt, weight: 500, tracking: 0.06em, fill: ink, title),
+      if subtitle != none { cover-label(subtitle, large: true) },
+    ).filter(item => item != none),
+  )
+  if artwork != none {
+    v(0.8fr)
+    artwork
+  }
+  if intro != none {
+    v(0.6fr)
+    intro
+  }
+  v(0.5fr)
+  pagebreak(weak: true)
+}
+
+/// 独立目录页。长目录自然续页，前后允许已有分页符。
+#let contents(depth: 2, title: [目录]) = {
+  pagebreak(weak: true)
+  block(width: 100%, sticky: true, below: 10mm, inset: (top: 4mm))[
+    #text(31pt, fill: ink, weight: 500, title)
+    #h(4mm)#eyebrow[CONTENTS]
+  ]
+  outline(title: none, depth: depth)
+  pagebreak(weak: true)
+}

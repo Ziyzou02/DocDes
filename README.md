@@ -54,6 +54,27 @@ typst compile manual.typ
 - `branch` 用带文字的虚线表示条件。需要自定义连线时，导入 `edge`，例如 `edge("hunt", "loot", label: [结算])`。同方向的相邻连线会替换默认弧线，其余连线为直线。`arrow` 支持 `"end"`、`"start"`、`"both"` 和 `"none"`，可另设 `dashed: true` 与 `color`。
 - 需要自行布局时，导入 `flowchart`，给每个节点指定中心位置，如 `pos: (40mm, 20mm)`，用 `edge` 逐条连接。直线不会自动绕开其他节点，复杂分支请检查交叉与标签间距。
 
+## 绘制行为树
+
+[行为树组件](src/behavior-tree.typ)从左向右展开，按书写顺序从上到下排列同级节点。手册第 7、8 页以灭尽龙为例，分别绘制战斗决策和拍击后的追击子树。
+
+```typst
+#import "src/behavior-tree.typ": behavior-tree, selector, sequence, condition, action
+
+#behavior-tree(
+  selector([战斗决策],
+    sequence([近身攻击], condition[目标在近处], action[前爪拍击]),
+    action[接近猎人],
+  ),
+  focus: (1, 2),
+)
+```
+
+- `selector` 表示依次尝试，分支失败时换下一项。`sequence` 表示依次执行，当前步骤成功才进入下一步。两者都可以嵌套。
+- `condition` 表示条件，`action` 表示动作。用 `subtree[拍击后续]` 标出另图展开的子树，使用前需导入 `subtree`。
+- `focus` 从根节点开始逐层指定子项序号，从 1 起算。示例中的 `(1, 2)` 高亮「前爪拍击」，`(2,)` 高亮「接近猎人」。省略即可关闭高亮，颜色由 `highlight` 控制。组件只绘图，路径由作者指定。
+- `node-width`、`level-gap`、`row-gap` 和 `font-size` 控制节点宽度、层间距、行距和字号。超过 `width` 时整图等比缩小。整棵树保持在同一页，较大的树可按子树拆图。
+
 ## 新建策划书
 
 在项目根目录新建 `plan.typ`，复制以下内容，运行 `typst compile plan.typ`。
@@ -99,6 +120,7 @@ DocDes/
 ├── src/
 │   ├── docdes.typ         页眉页脚、排版规则、封面和目录
 │   ├── flowchart.typ      圆角节点、箭头、条件分支和 Game Loop
+│   ├── behavior-tree.typ  行为树自动排版与路径高亮
 │   └── theme.typ          色板与通用文字样式
 ├── assets/
 │   ├── docdes.svg         圆体渐变字标

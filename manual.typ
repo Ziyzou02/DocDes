@@ -72,9 +72,12 @@
   width: 100%, stroke: (left: 1.5pt + klein-blue), inset: (left: 4mm, y: 2mm),
   above: 5mm, below: 5mm, it,
 )
-// 从上页的可执行示例提取代码，避免在正文里维护两份调用。
-#let sample = read("manual.typ").split("// region hunt-loop").at(1).split("// endregion hunt-loop").first()
-#raw(sample.trim(), lang: "typ", block: true)
+// 直接展示正文里的示例源码，避免维护两份调用。
+#let show-source(name) = {
+  let sample = read("manual.typ").replace("\r\n", "\n").split("// region " + name + "\n").at(1)
+  raw(sample.split("// endregion " + name).first().trim(), lang: "typ", block: true)
+}
+#show-source("hunt-loop")
 
 试着删去最后一行 `branch(...)`，图中就只剩下大循环。调换两个 `node` 的位置，可以改变玩家行动的先后顺序。
 
@@ -164,3 +167,79 @@
 )
 // endregion nergigante-ai
 ]
+
+#pagebreak(weak: true)
+= 行为树设计
+
+== 灭尽龙如何选择下一步动作
+
+灭尽龙的动作派生#footnote[本章沿用图 02、03 的策划示例。节点规则参考 BehaviorTree.CPP 的 #link("https://behaviortree.dev/docs/nodes-library/FallbackNode/")[Fallback] 和 #link("https://www.behaviortree.dev/docs/nodes-library/SequenceNode/")[Sequence]。]
+
+#diagram[04][灭尽龙的战斗决策。红线标出一次近身拍击后的选择，紫色节点在图 05 中展开。][
+// region combat-tree
+#import "src/behavior-tree.typ": behavior-tree, selector, sequence, condition, action, subtree
+
+#behavior-tree(
+  selector([战斗决策],
+    sequence([倒地恢复],
+      condition[处于倒地状态],
+      action[等待硬直结束],
+      action[起身恢复],
+    ),
+    sequence([俯冲攻击],
+      condition[多处黑刺硬化],
+      action[咆哮起飞],
+      action[俯冲砸地],
+    ),
+    sequence([近身攻击],
+      condition[目标在近处],
+      action[前爪拍击],
+      subtree[拍击后续],
+      action[收招],
+    ),
+    action[接近猎人],
+  ),
+  focus: (3, 3),
+)
+// endregion combat-tree
+]
+
+#v(4mm)
+#grid(
+  columns: (1fr, 1fr), column-gutter: 9mm,
+  [#eyebrow[选择  /  从上往下尝试] #parbreak()
+   一个分支失败，才尝试下一个。恢复和俯冲的条件都不满足，轮到近身攻击。若猎人也不在近处，就先靠近。],
+  [#eyebrow[顺序  /  逐步执行] #parbreak()
+   条件通过后才执行下一步。动作还在进行时，当前分支继续等待。任一步失败，整个顺序节点就返回失败。],
+)
+
+#pagebreak(weak: true)
+== 拍击后如何决定是否追击
+
+前爪落地后，先检查怒态。发怒时再看猎人的位置，猎人仍在近处就追加横扫，已经撤开就放弃追击。普通状态下，灭尽龙转向猎人。
+
+#diagram[05][红线表示发怒且目标仍在近处。子树结束后，回到图 04 的「收招」。][
+// region follow-up
+#import "src/behavior-tree.typ": *
+
+#behavior-tree(
+  selector([拍击后续],
+    sequence([怒态追击],
+      condition[处于怒态],
+      condition[目标仍在近处],
+      action[追加横扫],
+    ),
+    sequence([普通调整], condition[未发怒], action[转向猎人]),
+    action[放弃追击],
+  ),
+  focus: (1, 3),
+)
+// endregion follow-up
+]
+
+#v(4mm)
+=== 用嵌套顺序排版
+
+把子节点依次写进父节点，组件会自动排布并连线。`focus` 从 1 开始编号，`(1, 3)` 高亮第一条分支的第三个子节点。改成 `(3,)` 就能标出放弃追击的路径。
+
+#show-source("follow-up")

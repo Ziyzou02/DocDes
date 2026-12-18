@@ -52,15 +52,25 @@
   curve(..segments, stroke: 1.45pt + color)
 }
 
-/// 按给定横坐标依次计算函数值。阶梯线在后一采样点处跳变。
-#let function-plot(
-  f, samples, x-ticks: auto, y-ticks: auto, x-label: [], y-label: [],
-  mode: ":line", marks: (), color: klein-blue, highlight: amber, height: 70mm,
+/// 多组数据共享横坐标，图例沿用各条曲线的颜色。
+#let series-plot(
+  samples, series, x-ticks: auto, y-ticks: auto, x-label: [], y-label: [],
+  mode: ":line", height: 70mm,
 ) = {
   assert(mode in (":line", ":step"), message: "mode 须为 \":line\" 或 \":step\"")
   assert(height > 0pt, message: "绘图区高度须为正值")
   check-axis(samples, "采样点")
-  let values = samples.map(f)
+  assert(series.len() > 0, message: "至少需要一组数据")
+  let lines = series.map(s => {
+    assert(s.values.len() == samples.len(), message: "每组数据的长度须与采样点数量一致")
+    let marks = s.at("marks", default: ())
+    assert(marks.all(x => x in samples), message: "标记位置须为已有采样点")
+    (
+      values: s.values, marks: marks, label: s.at("label", default: none),
+      color: preset-color(s.color), accent: preset-color(s.at("highlight", default: amber)),
+    )
+  })
+  let values = lines.map(s => s.values).flatten()
   if x-ticks == auto { x-ticks = (samples.first(), samples.last()) }
   if y-ticks == auto {
     let low = calc.min(..values)
@@ -73,9 +83,6 @@
     message: "横轴刻度范围须覆盖全部采样点")
   assert(values.all(y => y-ticks.first() <= y and y <= y-ticks.last()),
     message: "纵轴刻度范围须覆盖全部函数值")
-  assert(marks.all(x => x in samples), message: "标记位置须为已有采样点")
-  let stroke = preset-color(color)
-  let accent = preset-color(highlight)
 
   set text(10pt, fill: muted, number-width: "tabular")
   set par(justify: false)
@@ -89,12 +96,20 @@
     let ratio(v, ticks) = (v - ticks.first()) / (ticks.last() - ticks.first())
     let px(x) = left-pad + width * ratio(x, x-ticks)
     let py(y) = top-pad + height * (1 - ratio(y, y-ticks))
-    let points = samples.zip(values).map(((x, y)) => (px(x), py(y)))
-
     let at(x, y, body) = place(top + left, dx: x, dy: y, body)
     let segment(a, b, pen) = at(0pt, 0pt, line(start: a, end: b, stroke: pen))
+    let legend = lines.filter(s => s.label != none)
     block(width: 100%, height: bottom + 14mm, breakable: false, {
       at(0pt, 0pt, text(fill: ink, weight: 600, y-label))
+      if legend.len() > 0 {
+        place(top + right, grid(
+          columns: (auto,) * legend.len(), column-gutter: 6mm,
+          ..legend.map(s => grid(
+            columns: (8mm, auto), align: horizon, column-gutter: 1.5mm,
+            line(length: 8mm, stroke: 1.6pt + s.color), text(fill: ink, s.label),
+          )),
+        ))
+      }
       at(left-pad + (width - measure(x-label).width) / 2, bottom + 9mm, x-label)
       for y in y-ticks {
         let label = [#y]
@@ -110,18 +125,31 @@
       segment((left-pad, bottom), (left-pad + width, bottom), 0.7pt + muted)
       segment((left-pad, bottom), (left-pad, top-pad), 0.7pt + muted)
 
-      at(0pt, 0pt, plot-path(points, mode, stroke))
-      for x in marks {
-        let index = samples.position(v => v == x)
-        let y = values.at(index)
-        let (cx, cy) = points.at(index)
-        segment((cx, cy), (cx, bottom), (paint: accent, thickness: 0.7pt, dash: "dashed"))
-        at(cx - 1.4mm, cy - 1.4mm, circle(radius: 1.4mm, fill: accent, stroke: none))
-        let label = text(11pt, weight: 700, fill: ink)[(#x, #y)]
-        let bounds = measure(label)
-        let dx = calc.max(left-pad, calc.min(cx - bounds.width / 2, area.width - bounds.width))
-        at(dx, cy - 3mm - bounds.height, label)
+      for s in lines {
+        let points = samples.zip(s.values).map(((x, y)) => (px(x), py(y)))
+        at(0pt, 0pt, plot-path(points, mode, s.color))
+        for x in s.marks {
+          let index = samples.position(v => v == x)
+          let y = s.values.at(index)
+          let (cx, cy) = points.at(index)
+          segment((cx, cy), (cx, bottom), (paint: s.accent, thickness: 0.7pt, dash: "dashed"))
+          at(cx - 1.4mm, cy - 1.4mm, circle(radius: 1.4mm, fill: s.accent, stroke: none))
+          let label = text(11pt, weight: 700, fill: ink)[(#x, #y)]
+          let bounds = measure(label)
+          let dx = calc.max(left-pad, calc.min(cx - bounds.width / 2, area.width - bounds.width))
+          at(dx, cy - 3mm - bounds.height, label)
+        }
       }
     })
   }))
 }
+
+/// 按给定横坐标依次计算函数值。阶梯线在后一采样点处跳变。
+#let function-plot(
+  f, samples, x-ticks: auto, y-ticks: auto, x-label: [], y-label: [],
+  mode: ":line", marks: (), color: klein-blue, highlight: amber, height: 70mm,
+) = series-plot(
+  samples, ((values: samples.map(f), color: color, marks: marks, highlight: highlight),),
+  x-ticks: x-ticks, y-ticks: y-ticks, x-label: x-label, y-label: y-label,
+  mode: mode, height: height,
+)

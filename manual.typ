@@ -777,7 +777,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 == 公式与变量
 
-#eyebrow[样例  /  《最终幻想 VII》原版  /  单体物理伤害]#footnote[单次命中，无暴击、额外修正或溢出。公式来源为 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395")[Battle Mechanics FAQ] 与 #link("https://wiki.ffrtt.ru/index.php/FF7/DamageFormula")[Final Fantasy Inside]。]
+#eyebrow[样例  /  《最终幻想 VII》  /  单体物理伤害]#footnote[单次命中，无暴击、额外修正或溢出。公式来源为 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395")[Battle Mechanics FAQ] 与 #link("https://wiki.ffrtt.ru/index.php/FF7/DamageFormula")[Final Fantasy Inside]。]
 
 #v(4mm)
 #let physical-formula-code = example-code("physical-formula", leading: 0.42em)
@@ -785,11 +785,12 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 #import "src/formula.typ": formula
 
 #formula($
-  H = min(9999, max(1, floor(
-    (1 -( 2^8 - 1 - R ) / 2^12 )floor(
-      frac(P (2^9 - D) (A + floor((A + L) / 2^5) floor((A L) / 2^5)), 2^13)
-    )
-  )))
+  H = min{9999, max(1, floor(
+    floor(
+      (A + floor((A + L) / 2^5) floor((A L) / 2^5))
+      dot P / 2^4 dot (1 - D / 2^9)
+    ) dot (1 - (2^8 - 1 - R) / 2^12)
+  ))}
 $,
   size: 13pt,
   terms: (
@@ -803,70 +804,97 @@ $,
 
 #physical-formula-code
 
-=== 常用语法
-
-`$x$` 为行内公式，`$ x $` 为独立公式。`size` 指定字号，`terms` 列出符号及其含义。
+=== 公式参数
 
 #syntax-guide(
-  (36mm, 56mm, 1fr), first-heading: [排版效果],
-  (9mm, (
-    ([$(A + L) / 2^5$], "(A + L) / 2^5", [圆括号将整个和式作为分子。]),
-    ([$frac(P (2^9 - D), 2^13)$], "frac(P (2^9 - D), 2^13)", [两个参数分别指定分子与分母。]),
+  (26mm, 59mm, 1fr), first-heading: [参数],
+  (12mm, (
+    ([公式正文], "$ ... $", [`formula` 的首个位置参数，必填。公式按出现顺序自动编号。]),
+    ([公式字号], "size: 13pt", [默认值为 `16pt`。宽度不足时，组件自动缩小公式，变量说明的字号保持不变。]),
   )),
-  (7.5mm, (
-    ([$floor(x)$], "floor(x)", [向下取整，括号随内容高度伸缩。]),
-    ([$min(b, max(a, x))$], "min(b, max(a, x))", [将数值限制在下限 $a$ 与上限 $b$ 之间。]),
-    ([$x_i^2$], "x_i^2", [`_` 表示下标，`^` 表示上标。]),
-    ([$A times L$], "A times L", [`times` 显示乘号，`A L` 表示并列相乘。]),
+  (12mm, (
+    ([变量说明], "terms: (($A$, [攻击力]),)", [每项由符号和说明组成，按传入顺序排列。默认值为 `()`，此时不显示说明。]),
+    ([说明列数], "columns: 3", [默认排为 3 列。说明条目少于指定列数时，每项占一列。]),
   )),
 )
 
 #pagebreak(weak: true)
-== 函数绘图与阈值
 
-// region base-damage
-#let base-damage(a, level) = {
-  let u = calc.floor((a + level) / 32)
-  let v = calc.floor(a * level / 32)
-  a + u * v
-}
-#let damage-at(level) = base-damage(64, level)
-// endregion base-damage
+== 可视化
 
-`function-plot` 按给定的横坐标计算函数值。折线模式 `":line"` 连接相邻采样点，阶梯模式 `":step"` 将当前值保持到下一个采样点。
+=== 角色成长
 
-#let damage-plot-code = example-code("damage-plot")
-#diagram[09][固定攻击力为 64 时，等级与物理基础伤害的关系。橙色标记给出跳变后的等级与基础伤害。][
-  // region damage-plot
-  #import "src/formula.typ": function-plot
+#eyebrow[《最终幻想 VII》 / Tifa]#footnote[样例仅计入自然成长与武器攻击力加成。力量初值、成长曲线与升级规则见 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/36775")[Party Mechanics Guide]，攻击力公式见 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395")[Battle Mechanics FAQ]。]
 
-  #function-plot(
-    damage-at, range(16, 81),
-    x-label: [等级], y-label: [物理基础伤害],
-    x-ticks: range(16, 81, step: 8), y-ticks: range(0, 801, step: 200),
-    mode: ":step", marks: (32, 64),
-  )
-  // endregion damage-plot
-]
+$
+  B = A + floor((A + L) / 2^5) floor((A L) / 2^5)
+$ <eq:base-damage>
 
-=== 采样与刻度
+=== 攻击力成长
 
-`range(16, 81)` 生成 16 至 80 的整数等级，每级取样一次。`x-ticks` 和 `y-ticks` 分别指定横纵轴刻度，首尾刻度决定显示范围。`marks` 指定需要标注的采样点。
+等级 $L$ 时，攻击力 $A_L$ 等于力量 $S_L$ 与武器攻击力加成 $W_L$ 之和。
 
-#damage-plot-code
+$
+  A_L = S_L + W_L, quad S_1 = 11
+$ <eq:attack-growth>
 
-=== 相邻差值
+升至 $L$ 级时，系统按目标等级选取力量基准值 $G(L)$，并随机抽取整数 $U_L in \{1, dots, 8\}$。
 
-攻击力固定为 64 时，相邻等级的基础伤害差值为 $Delta B(L) = B(64, L) - B(64, L - 1)$。从 32 级升至 63 级期间，第一个取整项保持为 3，每升一级增加 6 点基础伤害。
+$
+  S_L = S_(L-1) + min(3, max(0, floor(
+    (G(L) - S_(L-1) + U_L - 1) / 3
+  ))), quad 2 <= L <= 99.
+$ <eq:strength-growth>
 
-#grid(
-  columns: (1fr, 1fr), column-gutter: 8mm,
-  ..(32, 64).map(level => {
-    let before = damage-at(level - 1)
-    let after = damage-at(level)
-    block(width: 100%, stroke: (top: 0.7pt + rule), inset: (top: 3mm))[
-      #eyebrow[等级 #(level - 1) → #level] #parbreak()
-      #text(14pt)[$ #after - #before = #text(fill: klein-blue, weight: 700)[#(after - before)] $]
-    ]
-  }),
+=== 分段成长基准
+
+// 等级下限、上限、基数、百分比斜率。表格与模拟共用同一组参数。
+#let strength-bands = (
+  (2, 11, 10, 110), (12, 21, 8, 130), (22, 31, 5, 145), (32, 41, 17, 110),
+  (42, 51, 17, 100), (52, 61, 30, 75), (62, 81, 50, 44), (82, 99, 61, 31),
 )
+
+#table-des(
+  (align(center)[等级区间], align(center)[$G(L)$]),
+  strength-bands.map(((lo, hi, base, rate)) => {
+    let expr = if rate == 100 { $#base + L$ } else { $#base + floor(#(rate / 100) L)$ }
+    ("[" + str(lo) + ", " + str(hi) + "]", align(center, text(9pt, expr)))
+  }),
+  transpose: true,
+  widths: (17mm, 1fr, 1fr, 1fr, 1fr, 16mm, 1fr, 1fr, 1fr),
+  inset: (x: 0.6mm, y: 2mm),
+  column-fill: (rgb("#e0ebfc"), none),
+)
+
+#import "src/formula.typ": series-plot
+
+// Park–Miller 伪随机数生成器。每次升级取一个 1 至 8 的整数。
+#let strength-path(seed) = {
+  let state = seed
+  let path = (11,)
+  for (lo, hi, base, rate) in strength-bands {
+    for level in range(lo, hi + 1) {
+      state = calc.rem(48271 * state, 2147483647)
+      let roll = 1 + calc.quo(8 * (state - 1), 2147483646)
+      let target = base + calc.quo(rate * level, 100)
+      let diff = target - path.last() + roll
+      let gain = calc.clamp(calc.floor((diff - 1) / 3), 0, 3)
+      path.push(path.last() + gain)
+    }
+  }
+  path
+}
+
+#let growth-seeds = ((17, klein-blue), (42, rgb("#e0521d")), (99, rgb("#008577")))
+#diagram[09][Tifa 基于@eq:strength-growth 的力量变化曲线，初始力量 $S_1 = 11$，][
+  #series-plot(
+    range(1, 100),
+    growth-seeds.map(((seed, color)) => (
+      values: strength-path(seed), color: color, label: [种子 #seed],
+    )),
+    x-label: [等级], y-label: [力量],
+    x-ticks: (1, ..range(10, 100, step: 10), 99),
+    y-ticks: range(10, 101, step: 10),
+    height: 76mm,
+  )
+]

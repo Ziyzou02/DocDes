@@ -50,9 +50,11 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 12 | 表格转置与自定义配色 | `#let compare-hp-code` |
 | 13 | 表 02 导入 CSV | `#let csv-table-code` |
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
-| 15 | 式（1）公式与变量、常用语法 | `#let physical-formula-code` |
-| 16 | 图 09 采样函数 | `// region base-damage` |
-| 16 | 图 09 函数绘图与阈值 | `#let damage-plot-code` |
+| 15 | 式（1）公式与变量、公式参数 | `#let physical-formula-code` |
+| 16 | 式（2）物理基础伤害 | `<eq:base-damage>` |
+| 16 | 式（3）与式（4）攻击力成长 | `<eq:attack-growth>`、`<eq:strength-growth>` |
+| 16 | 分段成长基准转置表 | `#let strength-bands` |
+| 16 | 图 09 多条力量成长轨迹 | `#let strength-path`、`#let growth-seeds` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -133,9 +135,12 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 [公式与绘图组件](src/formula.typ) 支持数学排版与函数绘图。正文第 15 页用一条公式表示《最终幻想 VII》原版的单体物理伤害，包含攻击力、等级、招式威力、目标防御力和随机整数。样例限定为单次命中，无暴击、额外修正或溢出。公式来源为 [Battle Mechanics FAQ](https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395) 和 [Final Fantasy Inside 的 X1 公式](https://wiki.ffrtt.ru/index.php/FF7/DamageFormula)。
 
 - `formula` 接收块级数学公式，按出现顺序编号。`size` 指定公式字号，默认 16 pt，式（1）设置为 `size: 13pt`。公式超出版心时自动缩小以避开编号。`terms` 为符号与说明组成的二元组数组，`columns` 指定说明列数，默认 3 列。
-- `function-plot(f, samples)` 对严格递增的横坐标数组逐点求值。默认模式 `":line"` 连接相邻采样点，`":step"` 在下一采样点跳变。第 16 页图 09 仅展示物理基础伤害与等级的关系，样例固定攻击力为 64。
+- `function-plot(f, samples)` 对严格递增的横坐标数组逐点求值。默认模式 `":line"` 连接相邻采样点，`":step"` 在下一采样点跳变。
+- `series-plot(samples, series)` 在同一坐标系中绘制多条曲线。每组数据的 `values` 与横坐标逐项对应，`color` 指定线条颜色，`label` 指定图例文字。省略 `label` 时，该曲线不列入图例。
 - `x-ticks` 和 `y-ticks` 为严格递增的刻度数组，范围须覆盖全部采样值。默认以数据范围的两端为刻度。横纵轴标题分别由 `x-label` 和 `y-label` 指定。
 - `marks` 接收采样点中需要标记的横坐标。`color` 和 `highlight` 分别设置线条与标记颜色。`height` 控制绘图区高度，默认 70 mm。
+
+图 09 按式（4）模拟 Tifa 从 1 级至 99 级的力量成长。表格和图形共用 `strength-bands` 的八段参数。每条曲线的初始力量为 11，`growth-seeds` 指定随机种子及对应颜色。样例采用 Park–Miller 伪随机数生成器，固定种子可复现模拟结果。种子仅用于手册模拟。
 
 ## 新建策划书
 

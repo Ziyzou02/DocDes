@@ -96,6 +96,7 @@
     font: ((name: font-en, covers: "latin-in-cjk"), font-zh),
   )
   set par(leading: 0.87em, spacing: 1em, justify: true)
+  set math.equation(numbering: "(1)", supplement: [式])
   set page(
     paper: "a4", margin: margin, fill: glacier-gray, numbering: "1",
     header: running-head(date, font-date), header-ascent: 20%,

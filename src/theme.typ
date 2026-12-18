@@ -2,7 +2,8 @@
 #let glacier-gray = rgb("#f1f5f7")
 // 封面页脚短线与主体强调色独立。
 #let cover-frame = rgb("#1338ce")
-#let cover-accent = rgb("#d98200")
+#let amber = rgb("#d98200")
+#let cover-accent = amber
 #let ink = rgb("#132f46")
 #let body-color = rgb("#2c4354")
 #let muted = rgb("#556e80")

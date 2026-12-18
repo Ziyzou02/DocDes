@@ -32,6 +32,13 @@
   raw(snippet.trim(), lang: "typ", block: true)
 }
 
+// 图表与代码同页时，只调整代码块的字号和行距。
+#let compact-source(name, size: 9pt, leading: 0.48em) = {
+  show raw.where(block: true): set text(size: size)
+  show raw.where(block: true): set par(leading: leading)
+  show-source(name)
+}
+
 #cover(
   [策划案设计手册],
   kicker: [DocDes #h(3mm) / #h(3mm) Docs Design],
@@ -149,7 +156,7 @@
 
 图 02 中，起身只恢复行动能力。每次选招时，AI 都会检查怒态。怒气积累达标后采用发怒策略，怒态结束后再恢复普通策略。
 
-#diagram[03][近身选招的策划示例。蓝色代表普通状态，红色代表发怒状态。虚线表示猎人已脱离追击范围。][
+#diagram[03][近身选招的策划案示例。蓝色代表普通状态，红色代表发怒状态。][
   // region nergigante-ai
   #import "src/flowchart.typ": flowchart, node, edge, branch
   #import "src/theme.typ": chapter-red, muted
@@ -176,11 +183,7 @@
 ]
 
 // 图 03 的完整调用与图形共用同一段源码。
-#{
-  show raw.where(block: true): set text(size: 8.5pt)
-  show raw.where(block: true): set par(leading: 0.35em)
-  show-source("nergigante-ai")
-}
+#compact-source("nergigante-ai", size: 8.5pt, leading: 0.35em)
 
 #pagebreak(weak: true)
 = 行为树设计
@@ -288,7 +291,7 @@
   "~~...FF.",
 )
 
-#diagram[06][地图样例][
+#diagram[06][地图样例。][
   #map2d(
     terrain, bay,
     legend: (".": [平原], "~": [水域], "F": [森林], "M": [山地], "C": [民用建筑]),
@@ -331,7 +334,7 @@
 #pagebreak(weak: true)
 == 分开绘制地形与单位
 
-#eyebrow[INTO THE BREACH  /  河湾防线]
+#eyebrow[INTO THE BREACH  /  险阵之志]
 
 沿用图 06 的地形，用 `overlay: units` 叠加单位层。把第 4 行的 `A` 从 C4 移到 D4，原来的格子就会露出平原。单位层的 `.` 表示该格没有单位。
 
@@ -371,3 +374,118 @@
   ), ("AV",), axes: false)
   // endregion tile-stack
 ])
+
+#pagebreak(weak: true)
+== 内容表格
+
+#eyebrow[INTO THE BREACH  /  陷阵之志  /  设施表]
+
+// 设施按功能分组，示例代码只展示表格调用。
+#let no-note = align(center)[#"-"]
+#let facilities = (
+  // 输电网
+  ([平民建筑], [1 或 2], [建筑被毁], [每栋损失 1 点电力], [每格有一栋或两栋]),
+  ([能量塔], 2, [能量塔受损], [输电网损失电力], [最终岛，无平民居住]),
+
+  // 附加目标奖励
+  ([煤厂], 1, [结算时完好], [电力 +1], [电力池有两个条目]),
+  ([应急电池], 1, [结算时完好], [电力 +1], no-note),
+  ([发电机], 1, [结算时完好], [电力 +1], no-note),
+  ([古地球酒吧], 1, [结算时完好], [公司声望 +1], no-note),
+  ([诊所], 1, [结算时完好], [公司声望 +1], no-note),
+  ([防御实验室], 1, [结算时完好], [反应堆核心 +1], [首岛通关后可出现]),
+  ([机器人实验室], 1, [结算时完好], [反应堆核心 +1], [首岛通关后可出现]),
+
+  // 岛屿任务与总部防守
+  ([太阳能发电厂], 1, [结算时完好], [每座奖励 1 点电力], [R.S.T. 岛，共两座]),
+  ([风力发电厂], 1, [结算时完好], [每座奖励 1 点电力], [R.S.T. 岛，共两座]),
+  ([发电厂], 1, [结算时完好], [每座奖励 1 点电力], [Detritus 岛，共两座]),
+  ([机器人工厂], 1, [增援阶段], [交替派出敌方机器人], [每座完好时声望 +1]),
+  ([公司大楼], 1, [结算时完好], [公司声望 +1], [岛屿首领战]),
+
+  // 主动操作
+  ([火炮支援], 2, [选择炮击目标], [炮击落点及其后方一格], [每格造成 2 点伤害]),
+  ([地形改造器], 2, [选择改造方向], [消灭区域内的单位，将地面变为沙地], [范围为前方 3 × 2 格，清除烟雾和火焰]),
+  ([推土机], 2, [启动推土机], [填平附近的深坑], [形成可通行地面]),
+  ([酸液发射器], 2, [选择落点], [溶解落点和相邻四格的单位及山体], [任务目标为清除山岭]),
+  ([迪崔特斯装置], 2, [选择弹幕类型], [全场单位获得护盾或受到 1 点伤害], [敌我双方均受影响，两种弹幕各限两次]),
+  ([诱饵建筑], 2, [主动引爆], [自毁并消灭四邻格单位], [不伤及相邻电网建筑]),
+
+  // 战场环境与控制
+  ([护盾生成器], 1, [开局或单位入场], [为建筑和敌我双方的单位提供护盾], [摧毁后解除这些护盾]),
+  ([黑客设施], 1, [设施被毁], [火炮机器人转为友军], [机器人须仍存活]),
+  ([酸液风暴生成器], 3, [设施存续期间], [维持酸雨，向场上单位施加酸液], [摧毁后酸雨停止]),
+  ([古地球水坝], 2, [水坝被毁], [洪水淹没下游地块], [河道宽两格]),
+
+  // 发射与引爆
+  ([卫星火箭], 2, [到达发射回合], [升空时摧毁四邻格目标], [两枚火箭分批发射]),
+  ([炸弹原型], 1, [原型被毁], [爆炸并波及相邻地块], [每保住一枚，声望 +1]),
+  ([雷恩菲尔德炸弹], 4, [倒计时结束], [引爆炸弹，摧毁虫巢], [被毁后补投，倒计时延长 2 回合]),
+)
+
+// region facility-table
+#import "src/table-des.typ": table-des
+#{
+  set text(size: 9.5pt)
+  table-des(
+    ([名称], [耐久/HP], [触发条件], [功能], [特殊说明]),
+    facilities,
+    widths: (31mm, 18mm, 30mm, 45mm, 1fr),
+    inset: (x: 1.6mm, y: 1.95mm),
+    column-fill: (auto, rgb("#fdf6e3"), none, none, none),
+    column-format: ("耐久/HP": value => align(center, text(weight: 700, [#value]))),
+  )
+}
+// endregion facility-table
+
+#caption[
+  #supplement-label[#text(weight: 600)[表 01]] #h(2mm) 电网建筑按格列出初始耐久，其他设施按单位列出初始 HP。奖励按单座计算。四邻格指上、下、左、右四格。
+]
+
+#pagebreak(weak: true)
+
+=== 用 table-des 绘制设施表
+
+`table-des` 依次接收表头和数据行。数组 `facilities` 中每行代表一种设施，按表头顺序填写五个值。用 `widths` 固定前四列的宽度，让末列占满剩余空间。`column-fill` 按列指定底色，`column-format` 按列名设置格式，让耐久列中的数字和“1 或 2”都加粗居中。
+
+#compact-source("facility-table")
+
+=== 虫族生命值
+
+下表按普通型的基础生命值升序排列。两列均不计灵虫的生命值加成。
+
+// region vek-hp
+#table-des(
+  ([虫种], [英文名], [普通型 HP], [Alpha HP], [攻击方式]),
+  (
+    ([跳虫],   [Leaper],    1, 3, [结网后刺击]),
+    ([马蜂],   [Hornet],    2, 4, [向前突刺]),
+    ([圣甲虫], [Scarab],    2, 4, [抛射炮弹]),
+    ([蜘蛛],   [Spider],    2, 4, [投掷蛛卵]),
+    ([岩虫],   [Digger],    2, 4, [筑起石墙后攻击邻格]),
+    ([萤火虫], [Firefly],   3, 5, [直线发射弹丸]),
+    ([蝎子],   [Scorpion],  3, 5, [结网后刺击]),
+    ([螯虫],   [Crab],      3, 5, [抛射攻击两格]),
+    ([蜈蚣],   [Centipede], 3, 5, [喷射酸液]),
+    ([掘地虫], [Burrower],  3, 5, [横扫三格]),
+    ([爆卵虫], [Blobber],   3, 4, [投掷延时爆炸物]),
+    ([甲壳虫], [Beetle],    4, 5, [直线冲撞并推开目标]),
+  ),
+  widths: (24mm, 31mm, 27mm, 27mm, 1fr),
+  column-fill: auto,
+)
+// endregion vek-hp
+
+=== 转置后比较同一属性
+
+设置 `transpose: true` 后，虫种移到顶部，原来的列底色随字段一起转为行底色。
+
+// region compare-hp
+#table-des(
+  ([虫种], [普通型 HP], [Alpha HP]),
+  (([跳虫], 1, 3), ([萤火虫], 3, 5), ([爆卵虫], 3, 4)),
+  transpose: true, column-fill: auto,
+)
+// endregion compare-hp
+
+#compact-source("compare-hp")

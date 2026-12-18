@@ -44,6 +44,16 @@
   } else { () },
 )
 
+// 正文二级标题不编号，目录沿用独立的缩进和引导线。
+#let section-heading(title) = block(
+  above: 8mm, below: 4mm, sticky: true, breakable: false, width: 100%,
+  grid(
+    columns: (auto, 1fr), column-gutter: 3.2mm, align: horizon,
+    rect(width: 1.6mm, height: 6.4mm, fill: amber, stroke: none),
+    text(18pt, tracking: 0.025em, weight: 700, fill: ink, title),
+  ),
+)
+
 #let contents-row(it, font-page) = {
   let chapter = it.level == 1
   let prefix = it.prefix()
@@ -109,8 +119,7 @@
         number-size: 32pt, number-width: 12.5mm)
     }
   }
-  show heading.where(level: 2): set text(size: 15pt)
-  show heading.where(level: 2): set block(above: 1.7em, below: 0.8em)
+  show heading.where(level: 2): it => section-heading(it.body)
   show outline.entry: it => {
     if it.element.func() == heading { contents-row(it, font-page) } else { it }
   }

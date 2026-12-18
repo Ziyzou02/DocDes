@@ -578,30 +578,43 @@
   )
 }
 
+// 预览色带与图面按相同的舍入规则选取色阶。
+#let heat-row(values, normalize, palette) = {
+  let last = palette.len() - 1
+  values.map(v => palette.at(int(calc.round(normalize(v) * last))))
+}
+
+// 标题与最上方的刻度文字之间保留 2 mm 间距。
+#let heat-title(label, ticks) = {
+  let body = text(fill: ink, weight: 600, label)
+  let size = measure(body)
+  let space = if size.height > 0pt {
+    let upper = if ticks.len() > 0 { measure([#(ticks.last())]).height / 2 } else { 0pt }
+    size.height + 2mm + upper
+  } else { 0pt }
+  (body: body, width: size.width, space: space)
+}
+
 // 色标标题居中，刻度文字排在右侧。隐藏色标时坐标框使用全部可用宽度。
-#let heat-frame(area, size, x-axis, y-axis, bar, palette) = {
+#let heat-frame(area, size, x-axis, y-axis, bar, palette, min-top: 0pt) = {
   if bar == none {
-    return plot-frame(area, size, x-axis, y-axis, (), none) + (colorbar: none)
+    return plot-frame(area, size, x-axis, y-axis, (), none, min-top: min-top) + (colorbar: none)
   }
-  let title = text(fill: ink, weight: 600, bar.label)
-  let title-size = measure(title)
+  let title = heat-title(bar.label, bar.ticks)
   let bar-width = 4mm
   let label-gap = 2.5mm
   let tick-width = calc.max(0pt, ..bar.ticks.map(v => measure([#v]).width))
-  let margin = calc.max(19mm, bar-width + label-gap + tick-width, (title-size.width + bar-width) / 2)
-  let title-space = if title-size.height > 0pt {
-    let upper = if bar.ticks.len() > 0 { measure([#(bar.ticks.last())]).height / 2 } else { 0pt }
-    title-size.height + 2mm + upper
-  } else { 0pt }
+  let margin = calc.max(19mm, bar-width + label-gap + tick-width, (title.width + bar-width) / 2)
   let available = area.width - margin - 3mm
-  let frame = plot-frame((width: available), size, x-axis, y-axis, (), none, min-top: title-space)
+  let frame = plot-frame((width: available), size, x-axis, y-axis, (), none,
+    min-top: calc.max(min-top, title.space))
   let bar-x = area.width - margin - frame.offset
   let right-edge = bar-x + bar-width
   let normalize = bar.normalize
   let colorbar = {
-    if title-space > 0pt {
-      let title-x = bar-x + (bar-width - title-size.width) / 2
-      plot-at(title-x, frame.top - title-space, title)
+    if title.space > 0pt {
+      let title-x = bar-x + (bar-width - title.width) / 2
+      plot-at(title-x, frame.top - title.space, title.body)
     }
     plot-at(bar-x, frame.top, heat-image(palette.rev(), 1, palette.len(), bar-width, frame.height))
     for value in bar.ticks {
@@ -616,7 +629,7 @@
 /// 在两个闭区间上计算 f(x, y)，按从上到下的顺序写入像素。
 #let heatmap-des(
   xs, ys, f, x: (:), y: (:), samples: auto, color: ":docdes",
-  norm: ":linear", colorbar: auto, size: auto,
+  norm: ":linear", colorbar: auto, title: [], size: auto,
 ) = {
   let dimensions = plot-size(size, 94mm)
   if type(samples) != array { samples = (samples, samples) }
@@ -633,18 +646,20 @@
   assert(data.all(row => row.all(v => type(v) in (int, float) and calc.abs(v) < float.inf)),
     message: "温度图采样函数须返回有限数值")
   let bar = heat-scale(data, norm, ..options)
-  let normalize = bar.normalize
-  let last = palette.len() - 1
-  let pixels = data.map(row => row.map(v => palette.at(int(calc.round(normalize(v) * last)))))
+  let pixels = data.map(row => heat-row(row, bar.normalize, palette))
+  let visible-bar = if colorbar != none { bar }
 
   set text(size: 10pt, fill: muted, number-width: "tabular")
   layout(area => context {
-    let frame = heat-frame(area, dimensions, x-axis, y-axis, if colorbar != none { bar }, palette)
+    // 整图标题以包含坐标轴与色标的完整宽度居中。
+    let heading = heat-title(title, y-axis.ticks)
+    let frame = heat-frame(area, dimensions, x-axis, y-axis, visible-bar, palette, min-top: heading.space)
     let field = (
       image: heat-image(pixels, cols.points.len(), rows.points.len(), frame.width, frame.height),
       spacing: (cols.step, rows.step),
     )
     block(width: 100%, height: frame.total, breakable: false, {
+      if heading.space > 0pt { place(top + center, heading.body) }
       frame.colorbar
       draw-plot(frame, x-axis, y-axis, (), (), false, ":line", field: field)
     })

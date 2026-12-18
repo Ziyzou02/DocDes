@@ -65,6 +65,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 18 | 图 10 数据点标记与内置形状 | `#let marker-plot-code` |
 | 19 | 图 11 基础伤害温度图 | `#let damage-map-code` |
 | 20 | 内置色带预览与调用语法 | `#let heatmap-swatches` |
+| 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -239,18 +240,21 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 ```typst
 #import "src/formula.typ": heatmap-des
 
-#let base-damage(a, level) = a + calc.quo(a + level, 32) * calc.quo(a * level, 32)
+#let base-damage(A, L) = A + calc.quo(A + L, 32) * calc.quo(A * L, 32)
+
 #heatmap-des(
   (24, 194), (1, 99), base-damage,
+  title: [基础伤害 $B$],
   x: (label: [攻击力 $A$], ticks: 20),
   y: (label: [等级 $L$], ticks: 10),
-  samples: auto, color: ":docdes", norm: ":linear",
-  colorbar: (label: [基础伤害 $B$], range: (0, 6000), ticks: 1000),
+  samples: auto, color: ":docdes", norm: ":log",
+  colorbar: (ticks: (20, 50, 100, 200, 500, 1000, 2000, 6000),),
 )
 ```
 
 | 参数 | 默认值 | 作用 |
 | --- | --- | --- |
+| `title` | `[]` | 整图标题在顶部居中，居中范围包含坐标轴和色标 |
 | `samples` | `auto` | 两端均为整数的轴逐整数采样，含浮点端点的轴取 128 点。整数指定两轴相同的采样数，`(nx, ny)` 分别指定横纵采样数。每轴可取 `auto` 或不小于 2 的整数 |
 | `color` | `":docdes"` | 指定预设色带、至少两种颜色组成的数组或 Typst 渐变。颜色按数值从低到高排列 |
 | `norm` | `":linear"` | 线性映射。`":sqrt"` 对线性归一化结果开平方，增强低值区分度。`":log"` 按对数映射，采样值和色标端点均须为正数 |

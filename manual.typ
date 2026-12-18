@@ -838,19 +838,22 @@ $ <eq:strength-growth>
   (42, 51, 17, 100), (52, 61, 30, 75), (62, 81, 50, 44), (82, 99, 61, 31),
 )
 
-// 乘法同余伪随机数生成器。每次升级取一个 1 至 8 的整数。
+// 成长轨迹与逐级概率分布共用同一组基准值和升级规则。
+#let strength-targets = strength-bands.map(((lo, hi, base, rate)) =>
+  range(lo, hi + 1).map(L => base + calc.quo(rate * L, 100))
+).flatten()
+#let strength-step(S, G, U) = {
+  let gain = calc.floor((G - S + U - 1) / 3)
+  S + calc.clamp(gain, 0, 3)
+}
+
 #let strength-path(seed) = {
   let m = 2147483617
   let path = (11,)
-  for (lo, hi, base, rate) in strength-bands {
-    for L in range(lo, hi + 1) {
-      seed = calc.rem(48271 * seed, m)
-      let U = 1 + calc.quo(8 * (seed - 1), m - 1)
-      let G = base + calc.quo(rate * L, 100)
-      let S = path.last()
-      let gain = calc.floor((G - S + U - 1) / 3)
-      path.push(S + calc.clamp(gain, 0, 3))
-    }
+  for G in strength-targets {
+    seed = calc.rem(48271 * seed, m)
+    let U = 1 + calc.quo(8 * (seed - 1), m - 1)
+    path.push(strength-step(path.last(), G, U))
   }
   path
 }
@@ -976,11 +979,11 @@ $ <eq:strength-growth>
 
 #pagebreak(weak: true)
 
-== 温度图和密度图
+== 温度图
 
 === 基础伤害
 
-@eq:physical-damage 中的基础伤害 $B$ 由攻击力 $A$ 和等级 $L$ 决定。
+@eq:physical-damage 中的玩家侧的基础伤害 $B$ 由攻击力 $A$ 和等级 $L$ 决定。
 
 $
   B(A,L) = A + floor((A + L) / 2^5) floor((A L) / 2^5)
@@ -1055,7 +1058,7 @@ $ <eq:base-damage>
 
 #pagebreak(weak: true)
 
-== 温度图参数
+=== 温度图参数
 
 `heatmap-des(xs, ys, f)` 在横纵闭区间 `xs`、`ys` 内等距采样，以颜色表示 `f(x, y)` 的值。
 
@@ -1127,3 +1130,107 @@ $ <eq:base-damage>
 }
 
 #heatmap-parameters
+
+#pagebreak(weak: true)
+
+== 密度图
+
+@fig:growth-plot 展示了四条力量成长轨迹。下图沿用 @eq:strength-growth，假设各级的 $U_L$ 独立且均匀取自 $\{1, dots, 8\}$，从 1 级的 11 点力量开始逐级计算概率。
+
+#let strength-probability-code = example-code("strength-probability", size: 9pt, leading: 0.4em)
+// region strength-probability
+#let compute-strength() = {
+  let distributions = (("11": 1.0),)
+  for G in strength-targets {
+    let next = (:)
+    for (s, p) in distributions.last() {
+      for u in range(1, 9) {
+        let key = str(strength-step(int(s), G, u))
+        next.insert(key, next.at(key, default: 0) + p / 8)
+      }
+    }
+    distributions.push(next)
+  }
+  distributions
+}
+
+#let strength-distributions = if "export-strength" in sys.inputs {
+  compute-strength()
+} else {
+  let rows = csv("data/strength.csv", row-type: dictionary)
+  assert.eq(rows.len(), strength-targets.len() + 1)
+  rows.enumerate().map(((i, row)) => {
+    assert.eq(int(row.remove("level")), i + 1)
+    let values = row.pairs().map(((s, p)) => (s, float(p)))
+    assert(values.all(((s, p)) => 0 <= p and p <= 1))
+    assert(calc.abs(values.map(((s, p)) => p).sum() - 1) < 1e-12)
+    values.filter(((s, p)) => p > 0).to-dict()
+  })
+}
+
+#let strength-probability(L, S) = {
+  let distribution = strength-distributions.at(L - 1)
+  distribution.at(str(S), default: 0)
+}
+// endregion strength-probability
+
+#let strength-density-code = example-code("strength-density", size: 9pt, leading: 0.42em)
+#diagram[Tifa 在 89 至 99 级的力量分布。每列对应一个等级，颜色越深，取得该力量值的概率越高。][
+  // region strength-density
+  #import "src/formula.typ": density-des
+  #density-des(
+    range(89, 100), range(86, 97), strength-probability,
+    x: [等级 $L$], y: [力量 $S$], cell: 12mm,
+  )
+  // endregion strength-density
+] <fig:strength-density>
+
+=== 调用语法
+
+`density-des` 按列归一化。每列概率之和为 100%，格内数值按百分比保留至多一位小数。`<0.1%` 表示非零概率，`0%` 表示该等级下无法取得该力量值。
+
+#strength-density-code
+
+#pagebreak(weak: true)
+
+=== 概率递推
+
+`strength.csv` 首列为等级，其余列按力量值排列。每行存储一个等级的概率分布，对应 @fig:strength-density 中的一列。
+
+第 1 级的力量固定为 11，概率为 1。此后，每个力量值的概率 $p$ 均分给 8 个等可能的随机整数，每条路径分得 $p/8$。若多条路径到达相同的力量值，其概率相加。
+
+=== 计算、导入与查询
+
+导出脚本调用 `compute-strength`，沿用 @fig:growth-plot 的升级规则。常规编译直接读取 CSV。
+
+#strength-probability-code
+
+`strength-probability(L, S)` 在下标 `L - 1` 处按力量值 $S$ 查询概率。未记录的取值返回 0。
+
+=== 单次升级
+
+升至 2 级时，$G(2) = 12$。将 $S_1 = 11$ 代入 @eq:strength-growth，得到 $S_2 = 11 + floor(U_2 / 3)$。
+
+#{
+  import "src/formula.typ": density-percent
+  let rolls = range(1, 9)
+  let scores = rolls.map(u => strength-step(11, strength-targets.first(), u))
+  let groups = scores.dedup()
+  let shades = (rgb("#d6efed"), rgb("#c3e4f5"), rgb("#cedcf8"))
+  let shade(s) = shades.at(groups.position(value => value == s))
+  // 相同力量值的结果共用一个概率格，列宽对应随机整数的个数。
+  let probability-cell(s) = {
+    let count = scores.filter(value => value == s).len()
+    let percent = density-percent(strength-probability(2, s))
+    grid.cell(colspan: count, fill: shade(s), [#count/#rolls.len() = #percent])
+  }
+  grid(
+    columns: (30mm, ..(1fr,) * rolls.len()), rows: (8mm, 9mm, 10mm),
+    gutter: 0.5mm, align: center + horizon,
+    eyebrow[随机整数 $U_2$], ..rolls.map(u => [#u]),
+    eyebrow[力量 $S_2$], ..scores.map(s => grid.cell(fill: shade(s), [#s])),
+    eyebrow[合计概率], ..groups.map(probability-cell),
+  )
+}
+
+当 $U_2 in \{3, 4, 5\}$ 时，力量为 12。因此 `strength-probability(2, 12)` 返回 `0.375`。

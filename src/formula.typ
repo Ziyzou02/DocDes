@@ -201,6 +201,36 @@
   else { panic("未知的曲线线型 " + repr(style)) }
 }
 
+#let plot-values(samples, source) = {
+  let values = if type(source) == function { samples.map(source) } else { source }
+  assert(type(values) == array and values.all(v => type(v) in (int, float)),
+    message: "每组数据须提供数值数组或返回数值的函数")
+  assert(values.len() == samples.len(), message: "每组数据的长度须与采样点数量一致")
+  values
+}
+
+// 等宽分组，内部边界归入右组，最大值归入最后一组。
+#let histogram(values, bins: auto) = {
+  check-axis(values, "直方图数据", ordered: false)
+  assert(values.all(v => calc.abs(v) < float.inf), message: "直方图数据须为有限数值")
+  let low = calc.min(..values)
+  let high = calc.max(..values)
+  if bins == auto { bins = if low == high { 1 } else { calc.ceil(calc.sqrt(values.len())) } }
+  assert(type(bins) == int and bins > 0, message: "bins 须为 auto 或正整数")
+  if low == high {
+    low -= 0.5
+    high += 0.5
+  }
+  let span = high - low
+  let edges = (..range(bins).map(i => low + span * i / bins), high)
+  let counts = (0,) * bins
+  for value in values {
+    let index = calc.min(bins - 1, calc.floor((value - low) * bins / span))
+    counts.at(index) += 1
+  }
+  (edges: edges, frequencies: counts.map(n => n / values.len()))
+}
+
 #let plot-lines(samples, data, color, style, marker, marker-stroke) = {
   let named = type(data) == dictionary
   let sources = if named { data.values() } else { (data,) }
@@ -217,10 +247,7 @@
     let paint = preset-color(colors.at(i))
     let pen = plot-stroke(paint, styles.at(i))
     let (symbol, size) = plot-marker(markers.at(i), strokes.at(i), paint)
-    let values = if type(source) == function { samples.map(source) } else { source }
-    assert(type(values) == array and values.all(v => type(v) in (int, float)),
-      message: "每组数据须提供数值数组或返回数值的函数")
-    assert(values.len() == samples.len(), message: "每组数据的长度须与采样点数量一致")
+    let values = plot-values(samples, source)
     (values: values, label: labels.at(i), pen: pen, marker: symbol, size: size)
   })
 }
@@ -336,8 +363,29 @@
   )
 }
 
+#let draw-histogram(bars, px, py, segment) = {
+  let edges = bars.edges.map(px)
+  let tops = bars.frequencies.map(py)
+  let baseline = py(0)
+  for (i, frequency) in bars.frequencies.enumerate() {
+    if frequency == 0 { continue }
+    let start = edges.at(i)
+    let top = tops.at(i)
+    plot-at(start, top, rect(
+      width: edges.at(i + 1) - start, height: baseline - top, fill: bars.paint, stroke: none,
+    ))
+  }
+  // 全部填色后再绘制相邻柱的公共边，避免后绘制的柱遮挡分隔线。
+  let divider = calc.min(1pt, (edges.at(1) - edges.first()) / 10) + white
+  for i in range(1, tops.len()) {
+    let pos = edges.at(i)
+    let top = calc.max(tops.at(i - 1), tops.at(i))
+    if top < baseline { segment((pos, top), (pos, baseline), divider) }
+  }
+}
+
 // 网格、刻度和曲线共用同一坐标变换。图例最后绘制，避免曲线覆盖文字。
-#let draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode, field: none) = {
+#let draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode, field: none, bars: none) = {
   let left-pad = frame.left
   let right-edge = frame.right
   let top-pad = frame.top
@@ -376,6 +424,7 @@
         segment((px(x), top-pad), (px(x), bottom), grid-pen)
       }
     }
+    if bars != none { draw-histogram(bars, px, py, segment) }
     plot-at(left-pad, top-pad, rect(width: width, height: height, stroke: 0.7pt + muted))
     for y in y-axis.minor { y-tick(y, minor, 0.45pt + muted) }
     for x in x-axis.minor { x-tick(x, minor, 0.45pt + muted) }
@@ -416,11 +465,11 @@
   size
 }
 
-/// 数据为数值数组、函数或以图例文字为键的字典。
+/// 曲线支持多组数据。直方图对一组函数值或观测值计算相对频率。
 #let plot-des(
   samples, data, x: (:), y: (:), color: auto, style: auto,
   marker: auto, marker-stroke: auto,
-  legend: ":outside", size: auto, grid: true, mode: ":line",
+  legend: ":outside", size: auto, grid: true, mode: ":line", bins: auto,
 ) = {
   assert(legend in (
     ":top-left", ":top-right", ":bottom-left", ":bottom-right",
@@ -429,12 +478,27 @@
   let (frame-width, height) = plot-size(size, 70mm)
   assert(grid in (true, false, ":horizontal", ":vertical"),
     message: "grid 须为布尔值、\":horizontal\" 或 \":vertical\"")
-  assert(mode in (":line", ":step"), message: "mode 须为 \":line\" 或 \":step\"")
+  assert(mode in (":line", ":step", ":hist"), message: "mode 须为 \":line\"、\":step\" 或 \":hist\"")
+  assert(mode == ":hist" or bins == auto, message: "bins 仅用于直方图")
   assert(type(x) == dictionary and type(y) == dictionary, message: "x 和 y 须为坐标轴配置字典")
-  let lines = plot-lines(samples, data, color, style, marker, marker-stroke)
-  let has-markers = lines.any(s => s.marker != none)
-  let x-axis = plot-axis(samples, horizontal: true, has-markers: has-markers, ..x)
-  let y-axis = plot-axis(lines.map(s => s.values).flatten(), has-markers: has-markers, ..y)
+  let (x-axis, y-axis, lines, bars) = if mode == ":hist" {
+    check-axis(samples, "采样点", ordered: false)
+    let distribution = histogram(plot-values(samples, data), bins: bins)
+    let paint = if color == auto { plot-colors.first() } else { preset-color(color) }
+    let defaults = (minor-ticks: false)
+    let peak = calc.max(..distribution.frequencies)
+    // 自动范围为最高柱留出空间，显式刻度数组则直接限定纵轴。
+    let limit = if type(y.at("ticks", default: auto)) == array { peak } else { peak * 1.05 }
+    let x-axis = plot-axis(distribution.edges, ..(defaults + x))
+    let y-axis = plot-axis((0, limit), ..(defaults + y))
+    (x-axis, y-axis, (), (..distribution, paint: paint))
+  } else {
+    let lines = plot-lines(samples, data, color, style, marker, marker-stroke)
+    let has-markers = lines.any(s => s.marker != none)
+    let x-axis = plot-axis(samples, horizontal: true, has-markers: has-markers, ..x)
+    let y-axis = plot-axis(lines.map(s => s.values).flatten(), has-markers: has-markers, ..y)
+    (x-axis, y-axis, lines, none)
+  }
   let position = if type(data) == dictionary { legend }
 
   // 先确定统一字号，再在相同的文字环境下测量刻度、标题与图例。
@@ -446,7 +510,7 @@
     set par(justify: false)
     context {
       let frame = plot-frame(area, (frame-width, height), x-axis, y-axis, lines, position)
-      draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode)
+      draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode, bars: bars)
     }
   }))
 }
@@ -664,4 +728,61 @@
       draw-plot(frame, x-axis, y-axis, (), (), false, ":line", field: field)
     })
   })
+}
+
+// 每个横坐标独立归一化。纵坐标从小到大传入，绘制时高值在上。
+#let density-columns(xs, ys, weight) = {
+  check-axis(xs, "密度图横坐标", ordered: xs.len() > 1)
+  check-axis(ys, "密度图纵坐标", ordered: ys.len() > 1)
+  xs.map(x => {
+    let values = ys.map(y => weight(x, y))
+    assert(values.all(v => type(v) in (int, float) and 0 <= v and v < float.inf),
+      message: "密度图权重须为非负有限数值")
+    let total = values.sum()
+    assert(total > 0, message: "密度图每列至少需要一个正权重")
+    values.map(v => v / total)
+  })
+}
+
+// 区分不可达的取值与舍入后接近零的概率。
+#let density-percent(p) = {
+  if p == 0 { return "0%" }
+  if p < 0.001 { return "<0.1%" }
+  let tenths = int(calc.round(p * 1000))
+  if tenths == 1000 and p < 1 { return ">99.9%" }
+  let digit = calc.rem(tenths, 10)
+  str(calc.quo(tenths, 10)) + (if digit == 0 { "" } else { "." + str(digit) }) + "%"
+}
+
+// 各列共用固定色标，零概率单独使用灰色。
+#let density-colors = gradient.linear(
+  (rgb("#e3f1f5"), 0%), (rgb("#8ddcd0"), 10%), (rgb("#208bab"), 25%),
+  (rgb("#2249ab"), 50%), (rgb("#102353"), 100%),
+)
+
+#let density-tile(p, font-size) = {
+  let fill = if p == 0 { rgb("#e9eef2") } else { density-colors.sample(p * 100%) }
+  let paint = if p == 0 { rgb("#8699a8") } else if p >= 0.25 { white } else { ink }
+  grid.cell(
+    fill: fill, stroke: 0.45pt + white,
+    text(size: font-size, fill: paint, density-percent(p)),
+  )
+}
+
+/// 离散条件分布。方格中的百分比与颜色均表示当前列内的概率。
+#let density-des(xs, ys, weight, x: [], y: [], cell: 12mm) = {
+  let columns = density-columns(xs, ys, weight)
+  let font-size = calc.min(10pt, 0.27 * cell)
+  set text(size: 10pt, fill: muted, number-width: "tabular")
+  let axis-title(label) = text(fill: ink, weight: 600, label)
+  align(center, grid(
+    columns: (auto, 9mm, ..(cell,) * xs.len()),
+    rows: (..(cell,) * ys.len(), 8mm, 6mm), align: center + horizon,
+    grid.cell(rowspan: ys.len(), axis-title(y)),
+    ..range(ys.len()).rev().map(i => (
+      [#(ys.at(i))], ..columns.map(column => density-tile(column.at(i), font-size)),
+    )).flatten(),
+    grid.cell(colspan: 2)[], ..xs.map(v => [#v]),
+    grid.cell(colspan: 2)[], grid.cell(colspan: xs.len(), axis-title(x)),
+  ))
 }

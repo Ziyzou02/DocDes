@@ -66,6 +66,8 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 19 | 图 11 基础伤害温度图 | `#let damage-map-code` |
 | 20 | 内置色带预览与调用语法 | `#let heatmap-swatches` |
 | 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
+| 22 | 图 12 等级与力量分布 | `#let strength-density-code` |
+| 23 | 力量分布递推、CSV 导入与概率查询 | `#let strength-probability-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -233,6 +235,12 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 样例中 Tifa 的初始力量为 11。`strength-path` 采用乘法同余伪随机数生成器，按式（3）逐级模拟至 99 级。种子仅用于复现手册样例。
 
+### 频率分布直方图
+
+`plot-des(samples, data, mode: ":hist")` 统计一组观测值的相对频率。`data` 为函数时，组件对每个采样点求值。传入等长数值数组时，组件直接统计数组元素。样本可重复或乱序。横轴表示观测值，柱高为组内样本数除以样本总数。
+
+`bins` 指定等宽分组数，接受正整数。默认值 `auto` 取样本数平方根的向上取整值，所有观测值相同时取一组。各组左闭右开，最后一组包含最大值。坐标轴刻度与组距相互独立，直方图默认隐藏次刻度线。
+
 ### 温度图
 
 `heatmap-des(xs, ys, f)` 在横纵闭区间上计算 `f(x, y)`。每个采样点对应一个色块，首尾刻度位于两端色块的中心。正文第 19 页的图 11 沿用图 09 的力量数据，攻击力范围为 24 至 194，等级范围为 1 至 99。
@@ -292,6 +300,38 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | `ticks` | `auto` | 自动选择刻度。正数指定原始数值的刻度间隔，递增数组指定具体位置，`none` 隐藏刻度线和数字 |
 
 图面颜色与色标刻度位置共用 `norm`，刻度数字保留原始数值。对数色标可采用 `colorbar: (range: (1, 1000), ticks: (1, 10, 100, 1000))`，四个刻度等距分布。
+
+### 密度图
+
+`density-des(xs, ys, weight)` 按列计算离散分布。横纵坐标为递增的数值数组，`weight(x, y)` 返回非负权重。每个方格的百分比为该格权重除以当前列的权重总和。每列至少有一个正权重。若纵轴仅选取部分取值，组件会在所选范围内重新归一化。
+
+正文第 22 页的图 12 沿用图 09 的初始力量和式（3）的升级规则。假设各级随机整数独立且均匀分布于 1 至 8，`compute-strength` 从 1 级开始递推，合并每次升级后力量相同的结果。图中展示 89 至 99 级的全部可能力量值。每列总概率为 100%，显示值经四舍五入后可能略有偏差。
+
+第 23 页展示递推、导入与查询源码。手册和全等级图均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96，单元格存储 0 至 1 的概率。每行对应图中的一列，行和为 1。`strength-probability(2, 12)` 返回 `0.375`，图中显示为 37.5%。
+
+常规编译仅需 Typst。升级规则变化后，[导出脚本](tools/export_strength.py) 通过 `typst eval` 调用手册中的递推函数，使用 Python 3 标准库写入 CSV。`--check` 仅校验已有文件。
+
+```sh
+python tools/export_strength.py
+python tools/export_strength.py --check
+```
+
+```typst
+#import "src/formula.typ": density-des
+#import "manual.typ": strength-probability
+
+#density-des(
+  range(89, 100), range(86, 97), strength-probability,
+  x: [等级 $L$], y: [力量 $S$], cell: 12mm,
+)
+```
+
+`x` 和 `y` 指定轴标题，`cell` 指定方格边长。[全等级示例](examples/strength-density.typ) 可导出 1 至 99 级的整幅图或每页 11 个等级的 A4 分页图。
+
+```sh
+typst compile --root . examples/strength-density.typ build/strength-density.pdf
+typst compile --root . --input format=a4 examples/strength-density.typ build/strength-density-a4.pdf
+```
 
 ## 新建策划书
 

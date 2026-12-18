@@ -63,7 +63,7 @@
   link(it.element.location(), block(
     width: 100%, breakable: false,
     above: if chapter { 6mm } else { 0pt }, below: 0pt,
-    inset: if chapter { (bottom: 1.5mm) } else { (y: 2.2mm) },
+    inset: if chapter { (bottom: 1.5mm) } else { (y: 2mm) },
     chapter-row(
       prefix, ruled: chapter, rule-paint: contents-gradient,
       pad(left: indent, grid(

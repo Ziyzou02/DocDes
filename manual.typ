@@ -1,5 +1,5 @@
 #import "src/docdes.typ": docdes, cover, contents
-#import "src/theme.typ": caption, supplement-label, eyebrow, klein-blue
+#import "src/theme.typ": caption, supplement-label, eyebrow, klein-blue, rule
 
 #show: docdes.with(
   title: "DocDes · 示意图手册",
@@ -40,6 +40,26 @@
   show raw.where(block: true): set text(size: size)
   show raw.where(block: true): set par(leading: leading)
   show-source(name)
+}
+
+// 每组指定行高及条目。分隔线与行数随条目自动调整。
+#let syntax-guide(columns, ..groups) = {
+  set text(size: 10.5pt)
+  set par(justify: false, leading: 0.45em)
+  let heights = (7mm,)
+  let cells = (eyebrow[图示], eyebrow[调用语法], eyebrow[说明])
+  for (height, entries) in groups.pos() {
+    cells.push(grid.hline(stroke: 0.6pt + rule))
+    for (preview, code, note) in entries {
+      heights.push(height)
+      cells += (preview, raw(code, lang: "typc"), note)
+    }
+  }
+  grid(
+    columns: columns, rows: heights, column-gutter: 4mm,
+    align: (center + horizon, left + horizon, left + horizon),
+    ..cells,
+  )
 }
 
 #cover(
@@ -104,7 +124,45 @@
 
 == 节点与连线
 
-`node` 定义节点，`edge` 通过节点 ID 指定连线的起点和终点。节点标签的变化不影响连接关系。
+`node` 的前两个参数为唯一 ID 和显示文本。`edge` 依次引用起点和终点的 ID。
+
+// 速查图示沿用流程图的节点样式与连线绘制逻辑。
+#{
+  import "src/flowchart.typ": flowchart, node, edge, branch, connect
+  let node-sample(id, label, kind) = flowchart(
+    box-size: (25mm, 8mm), radius: 2mm, font-size: 10pt,
+    node(id, label, kind: kind, pos: (0mm, 0mm)),
+  )
+  let line-sample(e) = block(width: 29mm, height: 8mm, {
+    connect(e, t => (29mm * t, 4mm), t => (29mm, 0mm), (0mm, 0mm))
+  })
+  let nodes = (
+    ("a", "行动", "action", [默认类型，可省略 `kind`]),
+    ("b", "奖励", "reward", [淡米黄底，金色边框]),
+    ("c", "目标", "goal", [浅蓝底，蓝色边框]),
+  ).map(((id, label, kind, note)) => (
+    node-sample(id, label, kind),
+    "node(" + repr(id) + ", [" + label + "], kind: " + repr(kind) + ")", note,
+  ))
+  let arrows = (
+    ("end", [箭头指向终点（默认）]),
+    ("start", [箭头指向起点]),
+    ("both", [两端均带箭头]),
+    ("none", [两端均无箭头]),
+  ).map(((arrow, note)) => (
+    line-sample(edge("a", "b", arrow: arrow)),
+    "edge(\"a\", \"b\", arrow: " + repr(arrow) + ")", note,
+  ))
+  let dashed-lines = (
+    (line-sample(edge("a", "b", dashed: true)),
+     "edge(\"a\", \"b\", dashed: true)", [改用虚线（默认实线）]),
+    (line-sample(branch("a", "b", [达标])),
+     "branch(\"a\", \"b\", [达标])", [虚线中间标注分支条件]),
+  )
+  syntax-guide((31mm, 1fr, 45mm), (11mm, nodes), (9mm, arrows), (9mm, dashed-lines))
+}
+
+`fill` 和 `stroke` 分别设置节点的填充色和边框色。`edge` 的 `label` 参数指定连线中间的文字，如 `label: [完成]`。`color` 同时设置连线、箭头和文字的颜色。
 
 #pagebreak(weak: true)
 == 状态转换图
@@ -200,52 +258,86 @@
 
 #eyebrow[样例  /  《怪物猎人：世界》  /  灭尽龙]
 
-行为树通过选择节点和顺序节点组织条件与动作。#footnote[节点语义参考 BehaviorTree.CPP 的 #link("https://behaviortree.dev/docs/nodes-library/FallbackNode/")[Fallback] 和 #link("https://www.behaviortree.dev/docs/nodes-library/SequenceNode/")[Sequence]。]
+选择节点按优先级尝试分支，顺序节点规定分支内各步骤的执行顺序。#footnote[节点语义参考 BehaviorTree.CPP 的 #link("https://behaviortree.dev/docs/nodes-library/FallbackNode/")[Fallback] 和 #link("https://www.behaviortree.dev/docs/nodes-library/SequenceNode/")[Sequence]。]
 
-#diagram[04][灭尽龙的战斗决策。红线标出一次近身拍击后的选择，紫色节点在图 05 中展开。][
-  // region combat-tree
-  #import "src/behavior-tree.typ": behavior-tree, selector, sequence, condition, action, subtree
+// region combat-tree
+#import "src/behavior-tree.typ": *
 
-  #behavior-tree(
-    selector([战斗决策],
-      sequence([倒地恢复],
-        condition[处于倒地状态],
-        action[等待硬直结束],
-        action[起身恢复],
-      ),
-      sequence([俯冲攻击],
-        condition[多处黑刺硬化],
-        action[咆哮起飞],
-        action[俯冲砸地],
-      ),
-      sequence([近身攻击],
-        condition[目标在近处],
-        action[前爪拍击],
-        subtree[拍击后续],
-        action[收招],
-      ),
-      action[接近猎人],
-    ),
-    focus: (3, 3),
-  )
-  // endregion combat-tree
-]
+#let steps = (
+  condition[目标在近处],
+  action[前爪拍击],
+  subtree[拍击后续],
+  action[收招],
+)
+
+#let branches = (
+  sequence([倒地恢复],
+    condition[处于倒地状态],
+    action[等待硬直结束],
+    action[起身恢复],
+  ),
+  sequence([俯冲攻击],
+    condition[多处黑刺硬化],
+    action[咆哮起飞],
+    action[俯冲砸地],
+  ),
+  sequence([近身攻击], ..steps),
+  action[接近猎人],
+)
+
+#let root = selector([战斗决策], ..branches)
+#let combat-tree = behavior-tree(root)
+// endregion combat-tree
+
+#diagram[04][灭尽龙的战斗决策。四个分支按优先级从上到下排列，紫色节点“拍击后续”在图 05 中展开。][#combat-tree]
 
 #v(4mm)
 #grid(
   columns: (1fr), row-gutter: 1em,
   [#eyebrow[选择节点  /  分支优先级] #parbreak()
-   选择节点按顺序检查子节点，仅在当前子节点失败时检查下一项。],
+   “战斗决策”优先处理倒地恢复。前三个分支均失败时，才执行“接近猎人”。],
   [#eyebrow[顺序节点  /  执行条件] #parbreak()
-   顺序节点依次执行子节点，任一子节点失败时终止执行并返回失败。],
+   “近身攻击”先检查目标距离。条件不成立时，该分支返回失败，跳过后续动作。],
 )
 
 #pagebreak(weak: true)
-== 子树展开
+== 节点类型与调用语法
 
-子树用于单独展示某一分支的内部结构。图 05 展开图 04 的“拍击后续”节点。灭尽龙处于怒态且猎人仍在近处时追加横扫，处于常态时转向猎人，其余情况下放弃追击。
+选择节点和顺序节点的首个参数为标签，其后至少包含一个子节点。条件、动作和子树节点只接收标签。组件按声明顺序从上到下排列同级节点。
 
-#diagram[05][红线标示怒态追击路径。子树执行结束后，流程返回图 04 的“收招”节点。][
+// 速查图示仅显示图 04 中的节点本身，省略其子节点与连线。
+#{
+  let sample(n) = behavior-tree(
+    (..n, children: ()), node-width: 36mm, font-size: 10pt,
+  )
+  let composites = (
+    (sample(root), "selector([战斗决策], ..branches)",
+     [当前项失败时尝试下一项，任一项成功即返回成功。]),
+    (sample(branches.at(2)), "sequence([近身攻击], ..steps)",
+     [当前项成功时执行下一项，任一项失败即返回失败。]),
+  )
+  let leaves = (
+    (sample(steps.at(0)), "condition[目标在近处]",
+     [表示判断条件。条件成立时返回成功，否则返回失败。]),
+    (sample(steps.at(1)), "action[前爪拍击]", [表示一项具体动作。]),
+    (sample(steps.at(2)), "subtree[拍击后续]",
+     [标记另图展开的分支。分支内部可使用任意节点类型。]),
+  )
+  syntax-guide((38mm, 1fr, 50mm), (14mm, composites), (14mm, leaves))
+}
+
+=== 子节点列表
+
+`..` 将数组元素依次传入节点。`steps` 包含近身攻击的四个步骤，`branches` 包含战斗决策的四个分支。下列代码定义主树，正文中的 `#combat-tree` 显示图 04。
+
+#compact-source("combat-tree")
+
+#pagebreak(weak: true)
+== 子树引用与路径高亮
+
+`subtree` 在主树中保留分支名称。图 04 的紫色节点与图 05 的根节点同名，前者标出分支位置，后者以选择节点组织三条路径。两幅图分别绘制，组件不按名称自动加载子树。
+
+#diagram[05][“拍击后续”的内部结构。红线标出“怒态追击”分支中的“追加横扫”动作。][
   // region follow-up
   #import "src/behavior-tree.typ": *
 
@@ -265,9 +357,11 @@
 ]
 
 #v(4mm)
-=== 节点嵌套与路径高亮
+=== 路径序号与返回位置
 
-组件根据嵌套关系排列节点并生成连线。`focus` 按层指定子节点序号，序号从 1 开始。图 05 中，`(1, 3)` 对应“追加横扫”，`(3,)` 对应“放弃追击”。
+图 04 省略 `focus`，所有路径均以默认样式显示。图 05 的 `focus: (1, 3)` 从根节点起依次选中第一个分支“怒态追击”和该分支的第三个子节点“追加横扫”。每层序号从 1 开始。
+
+图 05 的子树返回成功时，图 04 的“近身攻击”继续执行“收招”。子树返回失败时，该顺序节点跳过“收招”并返回失败。路径高亮仅标示位置，组件不执行决策逻辑。
 
 #show-source("follow-up")
 
@@ -546,7 +640,7 @@
 
 `table-des` 接收 `csv(...)` 返回的二维数组。首行定义列名，其余各行对应数据记录。组件按列名筛选和排序，并按 `fields` 指定的顺序排版。
 
-#eyebrow[样例  /  《陷阵之志》高级版  /  特殊单位]
+#eyebrow[样例  /  《陷阵之志》  /  特殊单位]
 
 // region csv-table
 #import "src/table-des.typ": table-des

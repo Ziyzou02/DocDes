@@ -42,18 +42,18 @@ typst compile manual.typ
 
 ## 绘制行为树
 
-[行为树组件](src/behavior-tree.typ)从左向右展开，按书写顺序从上到下排列同级节点。手册正文第 5、6 页以灭尽龙为例，分别绘制战斗决策和拍击后的追击子树。
+[行为树组件](src/behavior-tree.typ) 从左向右展开，按书写顺序从上到下排列同级节点。手册正文第 5 页介绍分支优先级，第 6 页对照五种节点的图示与调用语法，第 7 页说明子树引用与路径高亮。
 
 调用代码位于 [manual.typ](manual.typ) 的 `combat-tree` 和 `follow-up` 区段。
 
 - `selector` 按顺序检查子节点，当前子节点失败时检查下一项。`sequence` 仅在当前子节点成功后执行下一项。两者均支持嵌套。
-- `condition` 表示条件，`action` 表示动作，`subtree` 标识单独展开的子树。
+- `condition` 表示条件，`action` 表示动作，`subtree` 在主树中标记单独绘制的分支。子树的根节点类型由分支内部的决策逻辑决定。
 - `focus` 从根节点起逐层指定子节点序号，序号从 1 开始。图 05 中的 `(1, 3)` 高亮“追加横扫”。`highlight` 控制高亮颜色。组件按指定路径绘图，不执行决策逻辑。
 - `node-width`、`level-gap`、`row-gap` 和 `font-size` 控制节点宽度、层间距、行距和字号。超过 `width` 时整图等比缩小。整棵树保持在同一页，较大的树可按子树拆图。
 
 ## 二维网格
 
-[地图组件](src/map-2d.typ) 使用 Typst 原生表格。`map2d(映射字典, 地图行)` 接收字符映射和等长字符串数组，每个字符对应一个单元格。手册正文第 7–8 页展示网格布局和底色叠加，源码位于 [manual.typ](manual.typ) 的 `terrain-map` 和 `map-layers` 区段。
+[地图组件](src/map-2d.typ) 使用 Typst 原生表格。`map2d(映射字典, 地图行)` 接收字符映射和等长字符串数组，每个字符对应一个单元格。手册正文第 8–9 页展示网格布局和底色叠加，源码位于 [manual.typ](manual.typ) 的 `terrain-map` 和 `map-layers` 区段。
 
 - `.` 默认透明，可自行覆盖。其他字符需要在字典中定义。纯色支持 `blue`、`":blue"` 和 `rgb("#FDF6E3")`，也可以传入 Typst 渐变。
 - 透明 PNG 和 SVG 可直接用 `image(...)`。叠加预设底色写作 `image(...) + ":red"`，保留引号。通用写法为 `(image(...), 底色)`，例如 `(image("assets/map/forest.svg"), red)`。底色只在透明区域和图片留白处可见。
@@ -64,11 +64,11 @@ typst compile manual.typ
 
 `overlay` 指定与底图尺寸相同的独立图层。两层共用字符映射，叠加层的 `.` 始终表示空位。单元格内的图像通过 `+` 组合，左侧图像位于下层。二元组 `(forest + mech, rgb("#c2dbbd"))` 为组合图像指定底色。
 
-手册正文第 9 页展示两种叠加方式，源码位于 [manual.typ](manual.typ) 的 `unit-map` 和 `tile-stack` 区段。
+手册正文第 10 页展示两种叠加方式，源码位于 [manual.typ](manual.typ) 的 `unit-map` 和 `tile-stack` 区段。
 
 ## 表格排版
 
-[通用表格组件](src/table-des.typ) 的常规调用方式为 `table-des(表头, 数据行)`。手册正文第 10 页介绍表头、列宽和字段格式，第 11 页介绍自动配色、数值对齐和表格转置。`sample-rows` 按名称选择样例数据，展示顺序与名称列表一致。
+[通用表格组件](src/table-des.typ) 的常规调用方式为 `table-des(表头, 数据行)`。手册正文第 11 页介绍表头、列宽和字段格式，第 12 页介绍自动配色、数值对齐和表格转置。`sample-rows` 按名称选择样例数据，展示顺序与名称列表一致。
 
 - 默认首行是字段名，首列是实例 ID，每行从左到右列出一个实例的属性。`transpose: true` 将字段名移到左侧，实例 ID 移到顶部。数据仍按原顺序填写。
 - 字段名默认红字灰底，可用 `title-color` 和 `title-fill` 调整。其余文字沿用正文颜色。外框为 1.1 pt 纯黑线，内部网格为 0.35 pt 纯黑线。
@@ -81,7 +81,7 @@ typst compile manual.typ
 
 ### 导入 CSV
 
-`table-des(csv(...))` 将文件首行识别为表头。CSV 文件采用 UTF-8 编码，列名非空且唯一。手册正文第 12 页使用[高级版单位数据](data/vek-advanced.csv)演示导入、筛选和排序。完整调用位于 [manual.typ](manual.typ) 的 `csv-table` 区段。
+`table-des(csv(...))` 将文件首行识别为表头。CSV 文件采用 UTF-8 编码，列名非空且唯一。手册正文第 13 页使用[高级版单位数据](data/vek-advanced.csv)演示导入、筛选和排序。完整调用位于 [manual.typ](manual.typ) 的 `csv-table` 区段。
 
 - `filter` 先筛选完整记录，`sort-by` 按指定列升序排列，`limit` 限制展示行数。省略这些参数时保留原始行序和全部记录。
 - `fields` 指定展示列及其顺序。表 02 使用“展示”列筛选记录，仅输出名称、HP、伤害和攻击方式或效果四列。

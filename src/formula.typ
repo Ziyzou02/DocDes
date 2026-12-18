@@ -78,8 +78,18 @@
 }
 
 // 横轴保留采样端点，纵轴向外取整。截短的首尾区间仍沿用完整区间的次刻度间距。
-#let plot-axis(values, horizontal: false, has-markers: false, label: [], position: ":center", ticks: auto, minor: 4) = {
+#let plot-axis(
+  values, horizontal: false, has-markers: false, label: [], position: ":center",
+  ticks: auto, minor: 4, major-ticks: true, minor-ticks: true,
+) = {
   assert(position in (":center", ":end"), message: "坐标轴标题位置须为 \":center\" 或 \":end\"")
+  for flag in (major-ticks, minor-ticks) {
+    assert(flag in (true, false, none), message: "major-ticks 和 minor-ticks 须为 true、false 或 none")
+  }
+  // 刻度线的显隐与数字、网格和坐标范围独立。
+  let show-major = ticks != none and major-ticks == true
+  let show-minor = ticks != none and minor-ticks == true
+  if ticks == none { ticks = auto }
   let low = calc.min(..values)
   let high = calc.max(..values)
   let divisions = ticks
@@ -88,7 +98,7 @@
     assert(ticks.first() <= low and high <= ticks.last(), message: "主刻度范围须覆盖全部数据")
   } else {
     assert(ticks == auto or (type(ticks) in (int, float) and ticks > 0),
-      message: "ticks 须为 auto、正数间隔或递增的刻度数组")
+      message: "ticks 须为 none、auto、正数间隔或递增的刻度数组")
     // 自动刻度下给标记留出边距，避免标记与边框重合。
     let padding = if has-markers and ticks == auto { (high - low) * 0.04 } else { 0 }
     if low == high {
@@ -102,12 +112,12 @@
       (low, ..divisions.filter(t => low < t and t < high), high)
     } else { divisions }
   }
-  let small = if type(minor) == array {
+  let small = if not show-minor { () } else if type(minor) == array {
     minor-positions(ticks, minor)
   } else {
     minor-positions(divisions, minor).filter(t => ticks.first() < t and t < ticks.last())
   }
-  (label: label, position: position, ticks: ticks, minor: small)
+  (label: label, position: position, ticks: ticks, minor: small, show-major: show-major)
 }
 
 #let plot-colors = (klein-blue, rgb("#e0521d"), rgb("#008577"), rgb("#992a96"))
@@ -262,7 +272,7 @@
 #let plot-at(x, y, body) = place(top + left, dx: x, dy: y, body)
 
 // 按当前字号测量轴标题和图例，确定坐标框、标题位置及整图高度。
-#let plot-frame(area, size, x-axis, y-axis, lines, position) = {
+#let plot-frame(area, size, x-axis, y-axis, lines, position, min-top: 0pt) = {
   let (frame-width, height) = size
   let x-title = text(fill: ink, weight: 600, x-axis.label)
   let y-title = text(fill: ink, weight: 600, y-axis.label)
@@ -288,7 +298,7 @@
     plot-legend(lines, width - margin, height - margin, outside: outside)
   }
   let bounds = measure(legend)
-  let top-pad = if y-axis.position == ":end" { 8mm } else { 3mm }
+  let top-pad = calc.max(min-top, if y-axis.position == ":end" { 8mm } else { 3mm })
   let legend-y = 0pt
   if position == ":outside" {
     // 纵轴标题在上端且与图例相交时，图例另占一行。
@@ -321,39 +331,40 @@
   }
   (
     left: left-pad, right: right-edge, top: top-pad, bottom: bottom,
-    width: width, height: height, total: total, titles: titles,
+    width: width, height: height, total: total, titles: titles, offset: offset,
     legend: if position != none { plot-at(legend-x, legend-y, legend) },
   )
 }
 
 // 网格、刻度和曲线共用同一坐标变换。图例最后绘制，避免曲线覆盖文字。
-#let draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode) = {
+#let draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode, field: none) = {
   let left-pad = frame.left
   let right-edge = frame.right
   let top-pad = frame.top
   let bottom = frame.bottom
   let width = frame.width
   let height = frame.height
-  let ratio(v, ticks) = (v - ticks.first()) / (ticks.last() - ticks.first())
-  let px(x) = left-pad + width * ratio(x, x-axis.ticks)
-  let py(y) = top-pad + height * (1 - ratio(y, y-axis.ticks))
+  // 温度图的端点位于首尾单元格中心，留白宽度随各轴的采样间距变化。
+  let (dx, dy) = if field == none { (0, 0) } else { field.spacing }
+  let ratio(v, ticks, step) = (v - ticks.first() + step / 2) / (ticks.last() - ticks.first() + step)
+  let px(x) = left-pad + width * ratio(x, x-axis.ticks, dx)
+  let py(y) = top-pad + height * (1 - ratio(y, y-axis.ticks, dy))
   let segment(a, b, pen) = plot-at(0pt, 0pt, line(start: a, end: b, stroke: pen))
   let major = 1.6mm
   let minor = major / 2
   let grid-pen = 0.4pt + rule.lighten(26%)
-  // 对边共享刻度位置，刻度朝内，数字仅排在左侧和下方。
+  // 保留封闭边框，主、次刻度只从左边和底边向外延伸。
   let x-tick(x, length, pen) = {
     let pos = px(x)
-    segment((pos, bottom), (pos, bottom - length), pen)
-    segment((pos, top-pad), (pos, top-pad + length), pen)
+    segment((pos, bottom), (pos, bottom + length), pen)
   }
   let y-tick(y, length, pen) = {
     let pos = py(y)
-    segment((left-pad, pos), (left-pad + length, pos), pen)
-    segment((right-edge, pos), (right-edge - length, pos), pen)
+    segment((left-pad, pos), (left-pad - length, pos), pen)
   }
   block(width: 100%, height: frame.total, breakable: false, {
     frame.titles
+    if field != none { plot-at(left-pad, top-pad, field.image) }
     // 网格只覆盖内部主刻度，边界由封闭外框单独绘制。
     if grid in (true, ":horizontal") {
       for y in y-axis.ticks.slice(1, -1) {
@@ -372,12 +383,12 @@
       let label = [#y]
       let bounds = measure(label)
       plot-at(left-pad - 3.3mm - bounds.width, py(y) - bounds.height / 2, label)
-      y-tick(y, major, 0.6pt + muted)
+      if y-axis.show-major { y-tick(y, major, 0.6pt + muted) }
     }
     for x in x-axis.ticks {
       let label = [#x]
       plot-at(px(x) - measure(label).width / 2, bottom + 3.2mm, label)
-      x-tick(x, major, 0.6pt + muted)
+      if x-axis.show-major { x-tick(x, major, 0.6pt + muted) }
     }
 
     for s in lines {
@@ -395,6 +406,16 @@
   })
 }
 
+#let plot-size(size, default-height) = {
+  if size == auto { return (100%, default-height) }
+  assert(type(size) == array and size.len() == 2, message: "size 须为 (宽度, 高度)")
+  let (frame-width, height) = size
+  assert(type(frame-width) in (length, ratio, relative) and type(height) == length,
+    message: "坐标框宽度须为长度或百分比，高度须为长度")
+  assert(height > 0pt, message: "绘图区高度须为正值")
+  size
+}
+
 /// 数据为数值数组、函数或以图例文字为键的字典。
 #let plot-des(
   samples, data, x: (:), y: (:), color: auto, style: auto,
@@ -405,12 +426,7 @@
     ":top-left", ":top-right", ":bottom-left", ":bottom-right",
     ":outside", ":outside-bottom", none,
   ), message: "未知的图例位置")
-  if size == auto { size = (100%, 70mm) }
-  assert(type(size) == array and size.len() == 2, message: "size 须为 (宽度, 高度)")
-  let (frame-width, height) = size
-  assert(type(frame-width) in (length, ratio, relative) and type(height) == length,
-    message: "坐标框宽度须为长度或百分比，高度须为长度")
-  assert(height > 0pt, message: "绘图区高度须为正值")
+  let (frame-width, height) = plot-size(size, 70mm)
   assert(grid in (true, false, ":horizontal", ":vertical"),
     message: "grid 须为布尔值、\":horizontal\" 或 \":vertical\"")
   assert(mode in (":line", ":step"), message: "mode 须为 \":line\" 或 \":step\"")
@@ -433,4 +449,204 @@
       draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode)
     }
   }))
+}
+
+// 温度图的两轴均保留区间端点，默认只显示主刻度线。
+#let heat-axis(bounds, options) = {
+  let axis = plot-axis(bounds, horizontal: true, ..((minor-ticks: false) + options))
+  assert(axis.ticks.first() == bounds.first() and axis.ticks.last() == bounds.last(),
+    message: "温度图的首尾刻度须与采样区间端点一致")
+  axis
+}
+
+// 自动采样保留整数坐标。显式指定点数时，两端均参与求值。
+#let heat-samples(bounds, count) = {
+  check-axis(bounds, "采样区间")
+  assert(bounds.len() == 2, message: "采样区间须包含两个端点")
+  let (low, high) = bounds
+  let integers = type(low) == int and type(high) == int
+  if count == auto { count = if integers { high - low + 1 } else { 128 } }
+  assert(type(count) == int and count >= 2, message: "每轴采样数须为 auto 或不小于 2 的整数")
+  let step = (high - low) / (count - 1)
+  if integers and step == calc.floor(step) { step = int(step) }
+  let points = range(count).map(i => if i == count - 1 { high } else { low + i * step })
+  (points: points, step: step)
+}
+
+#let heat-colors = (
+  docdes: (
+    rgb("#17285b"), rgb("#414db5"), rgb("#9147ae"),
+    rgb("#da506e"), rgb("#fc8e43"), rgb("#ffe681"),
+  ),
+  viridis: color.map.viridis, inferno: color.map.inferno,
+  magma: color.map.magma, plasma: color.map.plasma,
+  cividis: color.map.cividis, mako: color.map.mako, turbo: color.map.turbo,
+  coolwarm: color.map.coolwarm, icefire: color.map.icefire,
+  gray: (black, white),
+)
+
+// 图面和色标共用按低值至高值排列的 RGB 色阶。
+#let heat-palette(spec) = {
+  if type(spec) == str {
+    let name = spec.trim(":", at: start, repeat: false)
+    assert(spec.starts-with(":") and name in heat-colors, message: "未知的温度图配色 " + repr(spec))
+    spec = heat-colors.at(name)
+  }
+  if type(spec) == array {
+    let stops = spec.map(preset-color)
+    assert(stops.len() >= 2 and stops.all(c => type(c) == color),
+      message: "自定义色带至少需要两种颜色")
+    spec = gradient.linear(..stops)
+  }
+  assert(type(spec) == gradient, message: "color 须为预设色带、颜色数组或渐变")
+  let levels = 256
+  range(levels).map(i => {
+    let c = rgb(spec.sample(i / (levels - 1) * 100%))
+    c.components().slice(0, 3).map(v => int(calc.round(v / 100% * 255)))
+  })
+}
+
+#let heat-image(pixels, cols, rows, width, height) = image(
+  bytes(pixels.flatten()), format: (encoding: "rgb8", width: cols, height: rows),
+  width: width, height: height, fit: "stretch", scaling: "pixelated",
+)
+
+// 显式范围优先，其次采用刻度数组的首尾值。常量场也须有非零色标跨度。
+#let heat-range(data, bounds, ticks, norm) = {
+  if type(ticks) == array { check-axis(ticks, "色标刻度") }
+  if bounds == auto and type(ticks) == array { bounds = (ticks.first(), ticks.last()) }
+  if bounds != auto {
+    check-axis(bounds, "色标范围")
+    assert(bounds.len() == 2, message: "色标范围须包含两个端点")
+    return bounds
+  }
+  let low = calc.min(..data.map(row => calc.min(..row)))
+  let high = calc.max(..data.map(row => calc.max(..row)))
+  if low != high { (low, high) }
+  else if norm == ":log" { (low / 10, low * 10) }
+  else { (low - 1, high + 1) }
+}
+
+// 自动刻度保留端点，在归一化后的色条上预留至少 8% 的标注间隔。
+#let heat-ticks(low, high, ticks, norm, normalize) = {
+  if ticks == none { return () }
+  if type(ticks) == array {
+    assert(low <= ticks.first() and ticks.last() <= high, message: "色标刻度须在色标范围内")
+    return ticks
+  }
+  if ticks != auto {
+    assert(type(ticks) in (int, float) and ticks > 0, message: "色标刻度须为 auto、正数、递增数组或 none")
+    return (low, ..tick-range(low, high, ticks).filter(v => low < v and v < high), high)
+  }
+
+  let marks = if norm == ":log" and high / low >= 10 {
+    tick-range(calc.log(low), calc.log(high), 1).map(i => calc.pow(10, i))
+  } else { tick-range(low, high, tick-step(high - low)) }
+  let gap = 0.08
+  let positions = (low,)
+  let previous = normalize(low)
+  for value in marks {
+    if value <= low or value >= high { continue }
+    let pos = normalize(value)
+    if pos - previous >= gap and pos <= 1 - gap {
+      positions.push(value)
+      previous = pos
+    }
+  }
+  (..positions, high)
+}
+
+// 颜色和刻度共用同一个归一化函数，刻度文字始终显示原始数值。
+#let heat-scale(data, norm, range: auto, ticks: auto, label: []) = {
+  assert(norm in (":linear", ":sqrt", ":log"), message: "norm 须为 \":linear\"、\":sqrt\" 或 \":log\"")
+  let (low, high) = heat-range(data, range, ticks, norm)
+  if norm == ":log" {
+    assert(low > 0 and data.all(row => row.all(v => v > 0)), message: "对数色标的范围和采样值须为正数")
+  }
+  let span = high - low
+  let normalize = if norm == ":log" {
+    let start = calc.log(low)
+    let width = calc.log(high) - start
+    v => (calc.log(v) - start) / width
+  } else if norm == ":sqrt" {
+    v => calc.sqrt((v - low) / span)
+  } else { v => (v - low) / span }
+
+  (
+    label: label, ticks: heat-ticks(low, high, ticks, norm, normalize),
+    normalize: v => normalize(calc.clamp(v, low, high)),
+  )
+}
+
+// 色标标题居中，刻度文字排在右侧。隐藏色标时坐标框使用全部可用宽度。
+#let heat-frame(area, size, x-axis, y-axis, bar, palette) = {
+  if bar == none {
+    return plot-frame(area, size, x-axis, y-axis, (), none) + (colorbar: none)
+  }
+  let title = text(fill: ink, weight: 600, bar.label)
+  let title-size = measure(title)
+  let bar-width = 4mm
+  let label-gap = 2.5mm
+  let tick-width = calc.max(0pt, ..bar.ticks.map(v => measure([#v]).width))
+  let margin = calc.max(19mm, bar-width + label-gap + tick-width, (title-size.width + bar-width) / 2)
+  let title-space = if title-size.height > 0pt {
+    let upper = if bar.ticks.len() > 0 { measure([#(bar.ticks.last())]).height / 2 } else { 0pt }
+    title-size.height + 2mm + upper
+  } else { 0pt }
+  let available = area.width - margin - 3mm
+  let frame = plot-frame((width: available), size, x-axis, y-axis, (), none, min-top: title-space)
+  let bar-x = area.width - margin - frame.offset
+  let right-edge = bar-x + bar-width
+  let normalize = bar.normalize
+  let colorbar = {
+    if title-space > 0pt {
+      let title-x = bar-x + (bar-width - title-size.width) / 2
+      plot-at(title-x, frame.top - title-space, title)
+    }
+    plot-at(bar-x, frame.top, heat-image(palette.rev(), 1, palette.len(), bar-width, frame.height))
+    for value in bar.ticks {
+      let pos = frame.bottom - frame.height * normalize(value)
+      plot-at(right-edge, pos, line(length: 1.2mm, stroke: 0.5pt + muted))
+      plot-at(right-edge + label-gap, pos - measure([#value]).height / 2, [#value])
+    }
+  }
+  frame + (colorbar: colorbar)
+}
+
+/// 在两个闭区间上计算 f(x, y)，按从上到下的顺序写入像素。
+#let heatmap-des(
+  xs, ys, f, x: (:), y: (:), samples: auto, color: ":docdes",
+  norm: ":linear", colorbar: auto, size: auto,
+) = {
+  let dimensions = plot-size(size, 94mm)
+  if type(samples) != array { samples = (samples, samples) }
+  assert(samples.len() == 2, message: "samples 须为 auto、整数或横纵采样数对")
+  let cols = heat-samples(xs, samples.first())
+  let rows = heat-samples(ys, samples.last())
+  let x-axis = heat-axis(xs, x)
+  let y-axis = heat-axis(ys, y)
+
+  assert(type(colorbar) == dictionary or colorbar in (auto, none), message: "colorbar 须为 auto、字典或 none")
+  let options = if type(colorbar) == dictionary { colorbar } else { (:) }
+  let palette = heat-palette(color)
+  let data = rows.points.rev().map(j => cols.points.map(i => f(i, j)))
+  assert(data.all(row => row.all(v => type(v) in (int, float) and calc.abs(v) < float.inf)),
+    message: "温度图采样函数须返回有限数值")
+  let bar = heat-scale(data, norm, ..options)
+  let normalize = bar.normalize
+  let last = palette.len() - 1
+  let pixels = data.map(row => row.map(v => palette.at(int(calc.round(normalize(v) * last)))))
+
+  set text(size: 10pt, fill: muted, number-width: "tabular")
+  layout(area => context {
+    let frame = heat-frame(area, dimensions, x-axis, y-axis, if colorbar != none { bar }, palette)
+    let field = (
+      image: heat-image(pixels, cols.points.len(), rows.points.len(), frame.width, frame.height),
+      spacing: (cols.step, rows.step),
+    )
+    block(width: 100%, height: frame.total, breakable: false, {
+      frame.colorbar
+      draw-plot(frame, x-axis, y-axis, (), (), false, ":line", field: field)
+    })
+  })
 }

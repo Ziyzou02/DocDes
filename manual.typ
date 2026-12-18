@@ -879,26 +879,26 @@ $ <eq:strength-growth>
 `plot-des(samples, data)` 接收横坐标序列与纵坐标数组、函数或数据字典。字典的键用作图例文字。`color` 和 `style` 数组按数据组顺序指定颜色与线型。
 
 #let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.36em)
-#diagram[Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。][
-  // region growth-plot
-  #import "src/formula.typ": plot-des
-  #let levels = range(1, 100)
-  #let growth = (
-    "种子 17": strength-path(17),
-    "种子 42": strength-path(42),
-    "种子 99": strength-path(99),
-    "种子 123": strength-path(123),
-  )
+// region growth-plot
+#import "src/formula.typ": plot-des
+#let levels = range(1, 100)
+#let growth = (
+  "种子 17": strength-path(17),
+  "种子 42": strength-path(42),
+  "种子 99": strength-path(99),
+  "种子 123": strength-path(123),
+)
 
-  #plot-des(levels, growth,
-    x: (label: [等级], ticks: 10),
-    y: (label: [力量], ticks: 10),
-    color: (":blue", ":red", rgb("#008577"), rgb("#992a96")),
-    style: (":solid", ":dash", ":dashdot", ":dots"),
-    legend: ":top-left", size: (90%, 66mm),
-  )
-  // endregion growth-plot
-] <fig:growth-plot>
+#let growth-plot = plot-des(levels, growth,
+  x: (label: [等级], ticks: 10),
+  y: (label: [力量], ticks: 10),
+  color: (":blue", ":red", rgb("#008577"), rgb("#992a96")),
+  style: (":solid", ":dash", ":dashdot", ":dots"),
+  legend: ":top-left", size: (90%, 66mm),
+)
+// endregion growth-plot
+
+#diagram[Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。][#growth-plot] <fig:growth-plot>
 
 === 调用语法
 
@@ -906,11 +906,12 @@ $ <eq:strength-growth>
 
 #syntax-guide(
   (20mm, 74mm, 1fr), first-heading: [参数],
-  (6mm, (
+  (5.3mm, (
     ([坐标轴], "x: (label: [等级], ticks: 10)", [设置标题与主刻度间隔。`y` 用法相同。]),
+    ([主刻度线], "x: (major-ticks: none)", [隐藏主刻度线，保留数字和网格。]),
     ([曲线颜色], "color: \":klein-blue\"", [单值统一配色，数组按曲线顺序配色。]),
     ([线型], "style: (\":-\", \":--\", \":-.\", \":..\")", [依次表示实线、虚线、点划线和点线。]),
-    ([次刻度], "x: (minor: 4)", [相邻主刻度间插入四个次刻度。]),
+    ([次刻度线], "x: (minor-ticks: true, minor: 4)", [相邻主刻度间插入四个次刻度。]),
     ([网格], "grid: \":horizontal\" / \":vertical\"", [横向 / 纵向。`true` 双向，`false` 关闭。]),
     ([图例位置], "legend: \":top-left\"", [图例位于图内左上角。`none` 隐藏图例。]),
     ([绘图尺寸], "size: (90%, 66mm)", [依次指定坐标框的宽度和高度。]),
@@ -972,3 +973,79 @@ $ <eq:strength-growth>
 `marker-stroke` 接收颜色、长度或两者的组合。颜色默认沿用曲线颜色，标记的整体尺寸默认为 `4.8pt`。数组中的各项按数据组顺序对应，图例与绘图区使用相同的标记。
 
 #marker-plot-code
+
+#pagebreak(weak: true)
+
+== 温度图和密度图
+
+=== 基础伤害
+
+@eq:physical-damage 中的基础伤害 $B$ 由攻击力 $A$ 和等级 $L$ 决定。
+
+$
+  B(A,L) = A + floor((A + L) / 2^5) floor((A L) / 2^5)
+$ <eq:base-damage>
+
+#let damage-map-code = example-code("damage-map", size: 8.5pt, leading: 0.36em)
+// region damage-map
+#import "src/formula.typ": heatmap-des
+#let strengths = growth.values().flatten()
+#let attacks = (calc.min(..strengths) + 13, calc.max(..strengths) + 99)
+#let base-damage(a, level) = a + calc.quo(a + level, 32) * calc.quo(a * level, 32)
+#let damage-map = heatmap-des(
+  attacks, (1, 99), base-damage,
+  x: (label: [攻击力 $A$], ticks: 20), y: (label: [等级 $L$], ticks: 10),
+  samples: auto, color: ":docdes", norm: ":linear",
+  colorbar: (label: [基础伤害 $B$], range: (0, 6000), ticks: 1000),
+)
+// endregion damage-map
+
+皮革手套和高级之心分别提供 13 点和 99 点攻击力。根据 @fig:growth-plot，1–99 级的攻击力范围约为 $A_L in [#(attacks.first()), #(attacks.last())]$。
+
+#diagram[基础伤害随攻击力和等级的变化。][#damage-map] <fig:damage-map>
+
+=== 调用语法
+
+`samples` 指定横纵采样数，`auto` 在整数区间逐点采样。`color` 指定色带，`norm` 指定数值的归一化方式。`colorbar` 设置色标标题、范围和刻度。
+
+#damage-map-code
+
+#pagebreak(weak: true)
+
+== 内置色带
+
+`heatmap-des` 的 `color` 参数同时指定图面和色标的配色，默认值为 `":docdes"`。各色带从左至右对应的归一化数值由 0 递增至 1。
+
+#let heatmap-swatches = {
+  import "src/formula.typ": heat-colors, heat-palette, heat-image
+
+  // 预览与调用语法均取自预设字典，沿用温度图的颜色采样顺序。
+  let swatches = heat-colors.keys().map(name => {
+    let spec = ":" + name
+    let palette = heat-palette(spec)
+    (
+      raw("color: " + repr(spec), lang: "typc"),
+      heat-image(palette, palette.len(), 1, 100%, 9.5mm),
+    )
+  })
+
+  grid(
+    columns: (auto, 1fr), column-gutter: 8mm, rows: (8mm, 16mm),
+    align: left + horizon,
+    eyebrow[调用语法],
+    grid(
+      columns: (1fr, 1fr, 1fr), align: (left, center, right),
+      eyebrow[低值  0], eyebrow[0.5], eyebrow[高值  1],
+    ),
+    grid.hline(stroke: 0.6pt + rule),
+    ..swatches.flatten(),
+    grid.hline(stroke: 0.6pt + rule),
+  )
+}
+
+#heatmap-swatches
+
+=== 发散色带
+
+`":coolwarm"` 和 `":icefire"` 分别以浅灰色和近黑色标示中点，两侧表示相反方向的偏差。\
+在线性映射下，`colorbar: (range: (-100, 100),)` 将零值置于色带中心。

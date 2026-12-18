@@ -838,9 +838,9 @@ $ <eq:strength-growth>
   (42, 51, 17, 100), (52, 61, 30, 75), (62, 81, 50, 44), (82, 99, 61, 31),
 )
 
-// Park–Miller 伪随机数生成器。每次升级取一个 1 至 8 的整数。
+// 乘法同余伪随机数生成器。每次升级取一个 1 至 8 的整数。
 #let strength-path(seed) = {
-  let m = 2147483647
+  let m = 2147483617
   let path = (11,)
   for (lo, hi, base, rate) in strength-bands {
     for L in range(lo, hi + 1) {
@@ -876,7 +876,7 @@ $ <eq:strength-growth>
 
 == 曲线绘制
 
-`plot-des(samples, data)` 接收横坐标序列与纵坐标数组、函数或数据字典。字典的键用作图例文字。`marker` 的默认值 `auto` 与 `":auto"`、`":empty"` 均表示隐藏标记。
+`plot-des(samples, data)` 接收横坐标序列与纵坐标数组、函数或数据字典。字典的键用作图例文字。`color` 和 `style` 数组按数据组顺序指定颜色与线型。
 
 #let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.36em)
 #diagram[Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。][
@@ -904,21 +904,71 @@ $ <eq:strength-growth>
 
 #growth-plot-code
 
-#import "src/formula.typ": plot-marker
-#let marker-key(name) = box(baseline: 0.5pt)[
-  #set text(size: 8.5pt)
-  #plot-marker(name, 7.5pt, klein-blue).first()#h(0.5mm)#raw(name)
-]
 #syntax-guide(
   (20mm, 74mm, 1fr), first-heading: [参数],
-  (5.3mm, (
+  (6mm, (
     ([坐标轴], "x: (label: [等级], ticks: 10)", [设置标题与主刻度间隔。`y` 用法相同。]),
     ([曲线颜色], "color: \":klein-blue\"", [单值统一配色，数组按曲线顺序配色。]),
     ([线型], "style: (\":-\", \":--\", \":-.\", \":..\")", [依次表示实线、虚线、点划线和点线。]),
-    ([标记形状], "marker: \":circle\"", [#marker-key(":circle") #marker-key(":tri") #marker-key(":star") #marker-key(":square")]),
-    ([标记样式], "marker-stroke: red + 6pt", [默认沿用曲线颜色，整体尺寸为 4.8 pt。]),
-    ([纯散点图], "style: \":empty\", marker: \":square\"", [关闭连线，仅显示空心方形。]),
+    ([次刻度], "x: (minor: 4)", [相邻主刻度间插入四个次刻度。]),
+    ([网格], "grid: \":horizontal\" / \":vertical\"", [横向 / 纵向。`true` 双向，`false` 关闭。]),
     ([图例位置], "legend: \":top-left\"", [图例位于图内左上角。`none` 隐藏图例。]),
     ([绘图尺寸], "size: (90%, 66mm)", [依次指定坐标框的宽度和高度。]),
   )),
 )
+
+#pagebreak(weak: true)
+
+== 数据点标记
+
+`marker` 指定采样点的形状。各形状默认空心，名称末尾加 `-fill` 表示实心。默认值 `auto` 与 `":auto"`、`":empty"` 均隐藏标记。`style: ":empty"` 关闭连线，保留标记。
+
+#let marker-plot-code = example-code("marker-plot", size: 9pt, leading: 0.42em)
+#diagram[圆形、三角形与五角星分别配合实线、虚线和点线，方形仅标示采样点。][
+  #align(center, block(width: 153mm)[
+    // region marker-plot
+    #import "src/formula.typ": plot-des
+    #plot-des(
+      (1, 2, 3, 4, 5, 6),
+      (
+        "圆形": (3, 5, 4, 6, 5, 8),       "三角形": (10, 9, 13, 11, 10, 14),
+        "五角星": (16, 18, 17, 20, 19, 18), "方形": (22, 21, 25, 24, 27, 25),
+      ),
+      style: (":-", ":dash", ":..", ":empty"),
+      marker: (":circle-fill", ":tri-fill", ":star", ":square"),
+      marker-stroke: (red + 6pt, rgb("#8a2d00") + 9pt, 12pt, 8pt),
+      size: (95%, 68mm),
+    )
+    // endregion marker-plot
+  ])
+] <fig:marker-plot>
+
+#{
+  import "src/formula.typ": plot-marker
+  set text(size: 10.5pt)
+  // 对照表与绘图区共用标记绘制函数，预览统一使用 10 pt。
+  let marker-key(name) = grid(
+    columns: (12pt, auto), column-gutter: 2mm, align: center + horizon,
+    plot-marker(name, 10pt, klein-blue).first(), raw(repr(name), lang: "typc"),
+  )
+  let rows = (
+    ([圆形], ":circle", "red + 6pt"),
+    ([三角形], ":tri", "rgb(\"#8a2d00\") + 9pt"),
+    ([五角星], ":star", "12pt"),
+    ([方形], ":square", "8pt"),
+  )
+  grid(
+    columns: (24mm, 39mm, 46mm, 1fr), rows: 7mm, align: left + horizon,
+    eyebrow[形状], eyebrow[空心标记], eyebrow[实心标记], eyebrow[图中颜色与尺寸],
+    grid.hline(stroke: 0.6pt + rule),
+    ..rows.map(((label, name, spec)) => (
+      label, marker-key(name), marker-key(name + "-fill"), raw(spec, lang: "typc"),
+    )).flatten(),
+  )
+}
+
+=== 颜色与尺寸
+
+`marker-stroke` 接收颜色、长度或两者的组合。颜色默认沿用曲线颜色，标记的整体尺寸默认为 `4.8pt`。数组中的各项按数据组顺序对应，图例与绘图区使用相同的标记。
+
+#marker-plot-code

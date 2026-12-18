@@ -62,6 +62,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 16 | 式（3）的公式实现 | `#let strength-path-code` |
 | 16 | 分段成长基准转置表 | `#let strength-bands` |
 | 17 | 图 09 成长数据与绘图调用 | `#let growth-plot-code` |
+| 18 | 图 10 数据点标记与内置形状 | `#let marker-plot-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -165,7 +166,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
   y: (label: [数值],),
   color: (":klein-blue", ":amber"),
   style: (":-", ":dash"),
-  marker: (":circle", ":empty"),
+  marker: (":circle-fill", ":empty"),
   marker-stroke: red + 6pt,
   legend: ":top-left",
   size: (100%, 60mm),
@@ -183,19 +184,28 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 点划线 | `":-."` | `":dashdot"` |
 | 点线 | `":.."` | `":dots"` |
 
-`style: ":empty"` 关闭连线。`marker` 独立指定采样点形状。默认值 `auto` 和字符串 `":auto"` 均等同于 `":empty"`，即隐藏标记。
+### 数据点标记
+
+`style: ":empty"` 关闭连线。`marker` 独立指定采样点形状。默认值 `auto` 和字符串 `":auto"` 均等同于 `":empty"`，即隐藏标记。四种内置形状均默认为空心，后缀 `-fill` 表示实心。正文第 18 页并列展示八种标记及图 10 的完整调用。
+
+| 形状 | 空心 | 实心 |
+| --- | --- | --- |
+| 圆形 | `":circle"` | `":circle-fill"` |
+| 三角形 | `":tri"` | `":tri-fill"` |
+| 五角星 | `":star"` | `":star-fill"` |
+| 方形 | `":square"` | `":square-fill"` |
 
 `marker-stroke` 接收 Typst 的颜色与长度组合，如 `red + 6pt`。长度指定标记整体尺寸，空心图形的轮廓粗细随尺寸等比缩放。仅传入颜色时采用默认尺寸 `4.8pt`，仅传入长度时沿用数据组颜色。多组数据可分别设置，例如 `marker-stroke: (red + 6pt, blue + 9pt)`。
 
 | 显示效果 | 调用参数 |
 | --- | --- |
-| 实线与实心圆 | `style: ":-", marker: ":circle", marker-stroke: red + 6pt` |
-| 虚线与实心三角形 | `style: ":--", marker: ":tri", marker-stroke: 8pt` |
+| 实线与实心圆 | `style: ":-", marker: ":circle-fill", marker-stroke: red + 6pt` |
+| 虚线与实心三角形 | `style: ":--", marker: ":tri-fill", marker-stroke: 8pt` |
 | 空心五角星散点 | `style: ":empty", marker: ":star", marker-stroke: blue + 10pt` |
 | 空心方形散点 | `style: ":empty", marker: ":square", marker-stroke: 7pt` |
 | 仅实线 | `style: ":-", marker: ":empty"` |
 
-`":dots"` 表示沿路径等距排列的点线。`mode` 仅控制连线，默认值 `":line"` 连接相邻采样点，`":step"` 将当前值保持至下一采样点。标记始终位于原始采样点。
+`":dots"` 表示沿路径等距排列的点线。标记始终位于原始采样点。
 
 ### 坐标轴与图例
 
@@ -216,7 +226,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 正文第 16 页“递推公式”对应 [manual.typ](manual.typ) 的 `strength-path` 区段。力量成长函数与分段表共用 `strength-bands` 的八段参数。第 17 页“曲线绘制”对应 `growth-plot` 区段。`plot-des` 按 `growth` 字典的条目顺序为四条曲线分别指定颜色与线型。图 09 中，种子 17、42、99 和 123 依次对应蓝色实线、红色虚线、青绿色点划线和紫色点线。
 
-样例中 Tifa 的初始力量为 11。`strength-path` 采用 Park–Miller 伪随机数生成器，按式（3）逐级模拟至 99 级。种子仅用于复现手册样例。
+样例中 Tifa 的初始力量为 11。`strength-path` 采用乘法同余伪随机数生成器，按式（3）逐级模拟至 99 级。种子仅用于复现手册样例。
 
 ## 新建策划书
 

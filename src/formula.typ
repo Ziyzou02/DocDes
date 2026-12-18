@@ -121,41 +121,61 @@
   option
 }
 
-// marker-stroke 的长度指定标记的整体尺寸，空心轮廓按尺寸等比缩放。
-#let plot-marker(shape, spec, series-color) = {
-  if shape in (auto, ":auto", ":empty", none) { return (none, 0pt) }
+// marker-stroke 的长度指定标记整体尺寸，颜色和尺寸可分别省略。
+#let marker-appearance(spec, series-color) = {
   let pen = if spec in (auto, ":auto") { stroke(series-color) }
     else if type(spec) == stroke { spec }
     else { stroke(preset-color(spec)) }
   let size = if pen.thickness == auto { 4.8pt } else { pen.thickness }
   let paint = if pen.paint == auto { series-color } else { pen.paint }
   assert(size > 0pt, message: "marker-stroke 的标记尺寸须为正长度")
-  let rim = 0.11 * size
-  let symbol = if shape == ":circle" {
-    circle(radius: size / 2, fill: paint, stroke: none)
-  } else if shape == ":tri" {
-    let height = calc.sqrt(3) / 2 * size
-    polygon((size / 2, 0pt), (size, height), (0pt, height), fill: paint, stroke: none)
-  } else if shape == ":square" {
-    // 内外路径反向闭合，保留透明中心，避免 PDF 渲染器分别取整四条细描边。
-    let inner = size - rim
-    curve(
-      curve.move((0pt, 0pt)), curve.line((size, 0pt)),
-      curve.line((size, size)), curve.line((0pt, size)), curve.close(),
-      curve.move((rim, rim)), curve.line((rim, inner)),
-      curve.line((inner, inner)), curve.line((inner, rim)), curve.close(),
-      fill: paint, stroke: none,
-    )
-  } else if shape == ":star" {
-    // 正五角星的内外顶点交替排列，首个外顶点朝上。
-    let ratio = (3 - calc.sqrt(5)) / 2
-    let radius = (size - rim) / 2
-    let vertices = range(10).map(i => {
-      let angle = i * 36deg
-      let r = if calc.even(i) { radius } else { radius * ratio }
-      (radius + r * calc.sin(angle), radius - r * calc.cos(angle))
-    })
-    polygon(..vertices, fill: none, stroke: (paint: paint, thickness: rim, join: "round"))
+  (paint, size)
+}
+
+// 内外路径反向闭合，保留透明中心，避免 PDF 渲染器分别取整四条细描边。
+#let hollow-square(size, rim, paint) = {
+  let inner = size - rim
+  curve(
+    curve.move((0pt, 0pt)), curve.line((size, 0pt)),
+    curve.line((size, size)), curve.line((0pt, size)), curve.close(),
+    curve.move((rim, rim)), curve.line((rim, inner)),
+    curve.line((inner, inner)), curve.line((inner, rim)), curve.close(),
+    fill: paint, stroke: none,
+  )
+}
+
+// 正五角星的内外顶点交替排列，首个外顶点朝上。
+#let star-vertices(radius) = {
+  let ratio = (3 - calc.sqrt(5)) / 2
+  range(10).map(i => {
+    let angle = i * 36deg
+    let r = if calc.even(i) { radius } else { radius * ratio }
+    (radius + r * calc.sin(angle), radius - r * calc.cos(angle))
+  })
+}
+
+#let plot-marker(shape, spec, series-color) = {
+  if shape in (auto, ":auto", ":empty", none) { return (none, 0pt) }
+  assert(type(shape) == str, message: "marker 须为标记名称或 auto")
+  let kind = shape.trim("-fill", at: end, repeat: false)
+  let solid = kind != shape
+  let (paint, size) = marker-appearance(spec, series-color)
+
+  // 描边中心向内收半个线宽，使空心与实心标记共用相同的外部尺寸。
+  let rim = if solid { 0pt } else { 0.11 * size }
+  let side = size - rim
+  let fill = if solid { paint }
+  let outline = if not solid { (paint: paint, thickness: rim, join: "round") }
+  let symbol = if kind == ":circle" {
+    circle(radius: side / 2, fill: fill, stroke: outline)
+  } else if kind == ":tri" {
+    let height = calc.sqrt(3) / 2 * side
+    polygon((side / 2, 0pt), (side, height), (0pt, height), fill: fill, stroke: outline)
+  } else if kind == ":star" {
+    polygon(..star-vertices(side / 2), fill: fill, stroke: outline)
+  } else if kind == ":square" {
+    if solid { square(size: size, fill: paint, stroke: none) }
+    else { hollow-square(size, rim, paint) }
   } else { panic("未知的数据点标记 " + repr(shape)) }
   (box(width: size, height: size, place(center + horizon, symbol)), size)
 }

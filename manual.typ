@@ -645,9 +645,9 @@
 
 #let vek-hp-code = example-code("vek-hp")
 // region vek-hp
+#let stat-fields = ([种类], [普通型 HP], [Alpha HP], [普通型伤害], [Alpha 伤害])
 #table-des(
-  ([种类], [普通型 HP], [Alpha HP], [普通型伤害], [Alpha 伤害], [攻击方式]),
-  veks,
+  (..stat-fields, [攻击方式]), veks,
   widths: (18mm, 21mm, 20mm, 22mm, 22mm, 1fr),
   inset: (x: 1.25mm, y: 1.9mm),
   column-fill: auto,
@@ -656,20 +656,28 @@
 
 #vek-hp-code
 
-=== 表格转置
+=== 表格转置与自定义配色
 
-`transpose: true` 将原表的列转换为行，各字段保留原有底色。样例从同一组数据中提取种类和两列 HP，用于横向比较五种敌虫的生命值。
+`transpose: true` 将原表的列转换为行，字段名移至最左列。下表以绿色表示 HP，橙色表示伤害。Alpha 行使用原色，普通型行通过 `lighten(55%)` 提高亮度。
 
 #let compare-hp-code = example-code("compare-hp")
 // region compare-hp
+#let hp-fill = rgb("#a6ddcc")
+#let damage-fill = rgb("#ffb9a3")
 #table-des(
-  ([种类], [普通型 HP], [Alpha HP]),
-  veks.map(row => row.slice(0, 3)),
-  transpose: true, column-fill: auto,
+  stat-fields, veks.map(row => row.slice(0, stat-fields.len())),
+  transpose: true,
+  title-fill: rgb("#243e53"), title-color: white,
+  column-fill: (
+    rgb("#dce6ef"), hp-fill.lighten(55%), hp-fill,
+    damage-fill.lighten(55%), damage-fill,
+  ),
 )
 // endregion compare-hp
 
 #compare-hp-code
+
+`title-fill` 和 `title-color` 分别设置字段名的底色和文字颜色。`column-fill` 按转置前的字段顺序指定底色，转置后每项对应一行。
 
 #pagebreak(weak: true)
 == 导入 CSV

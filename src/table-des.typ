@@ -77,8 +77,73 @@
   matrix.map(row => row.at(column))
 })
 
-/// 每行按表头顺序提供数据。列样式跟随原始字段，widths 对应最终版面的列。
-#let table-des(
+// 保留前导零和长编号。整数限制为 18 个字符，避免转换时超出整数范围。
+#let csv-integer = regex("^-?(0|[1-9][0-9]*)$")
+#let csv-decimal = regex("^-?(0|[1-9][0-9]*)[.][0-9]+$")
+
+#let csv-value(value) = {
+  if value == "" { return none }
+  if value.len() <= 18 and value.contains(csv-integer) { return int(value) }
+  if value.contains(csv-decimal) { return float(value) }
+  value
+}
+
+// 列名同时用作记录的键。输出字段可以省略筛选或排序所用的列。
+#let csv-fields(headers, fields) = {
+  assert(type(headers) == array and headers.len() > 0 and headers.all(
+    name => type(name) == str and name.trim() != ""
+  ), message: "CSV 首行须包含非空列名")
+  assert(headers.dedup().len() == headers.len(), message: "CSV 列名不能重复")
+  if fields == auto { return headers }
+  assert(type(fields) == array and fields.len() > 0, message: "fields 须为非空列名数组")
+  for name in fields {
+    assert(name in headers, message: "CSV 找不到字段 " + repr(name))
+  }
+  fields
+}
+
+// 不同类型的值分组排序，空字段保留原始顺序并排在末尾。
+#let sort-records(records, field) = {
+  let key(row) = row.at(field)
+  let numbers = ()
+  let strings = ()
+  let missing = ()
+  for row in records {
+    let value = key(row)
+    if value == none { missing.push(row) }
+    else if type(value) == str { strings.push(row) }
+    else { numbers.push(row) }
+  }
+  numbers.sorted(key: key) + strings.sorted(key: key) + missing
+}
+
+// 先对完整记录执行筛选、排序和截取，再按展示顺序生成表头与数据行。
+#let csv-table-data(data, fields: auto, filter: none, sort-by: none, limit: none) = {
+  assert(data.len() > 0, message: "CSV 缺少表头")
+  let headers = data.first()
+  let selected = csv-fields(headers, fields)
+  let records = data.slice(1).enumerate().map(((i, row)) => {
+    assert(row.len() == headers.len(), message: "CSV 第 " + str(i + 2) + " 行的列数不符")
+    let record = (:)
+    for (name, value) in headers.zip(row) { record.insert(name, csv-value(value)) }
+    record
+  })
+
+  if filter != none { records = records.filter(filter) }
+  if sort-by != none {
+    assert(sort-by in headers, message: "CSV 找不到排序字段 " + sort-by)
+    records = sort-records(records, sort-by)
+  }
+  if limit != none {
+    assert(type(limit) == int and limit >= 0, message: "limit 须为非负整数")
+    records = records.slice(0, calc.min(limit, records.len()))
+  }
+  let rows = records.map(row => selected.map(name => row.at(name)))
+  (selected, rows)
+}
+
+// 列样式跟随原始字段，widths 对应最终版面的列。
+#let render-table(
   headers, rows,
   widths: auto, inset: (x: 3mm, y: 1.55mm), transpose: false,
   column-format: (:),
@@ -128,4 +193,17 @@
     ..lines.slice(1).flatten(),
     table.hline(stroke: frame),
   )
+}
+
+/// 支持 table-des(表头, 数据行) 和 table-des(csv(...))。两种写法共用排版参数。
+#let table-des(source, fields: auto, filter: none, sort-by: none, limit: none, ..args) = {
+  if args.pos().len() > 0 {
+    assert(fields == auto and filter == none and sort-by == none and limit == none,
+      message: "fields、filter、sort-by 和 limit 用于 CSV 模式")
+    return render-table(source, ..args)
+  }
+  let (headers, rows) = csv-table-data(
+    source, fields: fields, filter: filter, sort-by: sort-by, limit: limit,
+  )
+  render-table(headers, rows, ..args)
 }

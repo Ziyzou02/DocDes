@@ -20,8 +20,11 @@
   #caption[#supplement-label[#text(weight: 600)[图 #number]] #h(2mm) #description]
 ]
 
-// 提取正文中已执行的示例，去掉所在区块的公共缩进，保留代码内部的相对缩进。
-#let source-lines = read("manual.typ").replace("\r\n", "\n").split("\n")
+// 源码和 CSV 预览统一换行符，兼容 Windows 与 Unix 文件。
+#let file-lines(path) = read(path).replace("\r\n", "\n").split("\n")
+#let source-lines = file-lines("manual.typ")
+
+// 提取正文中已执行的示例，保留代码内部的相对缩进。
 #let show-source(name) = {
   let start = source-lines.position(line => line.trim() == "// region " + name)
   let end = source-lines.position(line => line.trim() == "// endregion " + name)
@@ -52,10 +55,14 @@
 
 = 流程图设计
 
-== 《怪物猎人》的GameLoop
+== 循环流程
+
+#eyebrow[样例  /  《怪物猎人：崛起》  /  狩猎与装备成长]
+
+循环流程以闭合路径表示重复执行的活动。图 01 的主路径连接六个环节，虚线分支表示素材不足时的返回路径。
 
 #v(3mm)
-#diagram[01][狩猎与武器成长。#footnote[GameLoop 来自樱井政博的视频分享。]][
+#diagram[01][狩猎与武器成长的循环关系。#footnote[本图的玩法循环参考樱井政博的视频讲解。]][
   // region hunt-loop
   #import "src/flowchart.typ": game-loop, node, branch, edge
 
@@ -75,15 +82,15 @@
 #grid(
   columns: (1fr, 1fr), column-gutter: 10mm,
   [#eyebrow[01  /  素材集齐] #parbreak()
-   猎人回到加工屋强化装备或打造新装备，准备下一次更困难的狩猎。],
+   猎人在加工屋强化武器或制作新装备，随后选择下一次狩猎的目标。],
   [#eyebrow[02  /  素材不足] #parbreak()
-   打败新猎物解锁新的装备，需要新的素材。],
+   所需素材不足时，猎人重新承接狩猎任务，继续收集素材。],
 )
 
 #pagebreak(weak: true)
-== 绘制 Game Loop
+== 环形布局与分支
 
-按顺时针顺序写下玩家的行动。`game-loop` 把第一个节点放在正上方，自动连接相邻节点，最后回到起点。
+`game-loop` 按声明顺序沿顺时针方向排列节点。首个节点位于正上方，末尾节点自动连接至起点。
 
 #show raw: set text(font: ("DejaVu Sans Mono", "LXGW WenKai Lite"), size: 9.5pt)
 #show raw.where(block: true): it => block(
@@ -93,21 +100,22 @@
 
 #show-source("hunt-loop")
 
-如果删去最后一行 `branch(...)`，图中就只剩下大循环。调换两个 `node` 的位置，可以改变玩家行动的先后顺序。
+`branch` 定义主循环之外的条件分支。图 01 中，该分支从“获取素材”返回“承接任务”。主循环的顺序由 `node` 的声明顺序决定。
 
 == 节点与连线
 
-每个圆角框写一个动作。连线通过节点 ID 找到起点和终点，修改框内的文字不影响连线。
+`node` 定义节点，`edge` 通过节点 ID 指定连线的起点和终点。节点标签的变化不影响连接关系。
 
 #pagebreak(weak: true)
-== 样例：状态机设计
+== 状态转换图
 
-#eyebrow[NERGIGANTE  /  灭尽龙]
+#eyebrow[样例  /  《怪物猎人：世界》  /  灭尽龙]
 
-=== 棘刺状态转换
-《怪物猎人：世界》中，灭尽龙的棘刺按部位独立生长。#footnote[以普通灭尽龙为例。参考 #link("https://monsterhunterwiki.org/wiki/Nergigante_(MHWorld)")[Monster Hunter Wiki 的棘刺机制]]
+=== 状态与转换条件
 
-#diagram[02][灭尽龙的棘刺与战斗动作。实线表示状态变化，虚线表示有条件触发的全身反应。][
+状态转换图以节点表示状态，以有向连线表示转换方向。图 02 展示灭尽龙的棘刺变化及相应的战斗动作。#footnote[样例采用普通灭尽龙的棘刺机制，各部位的棘刺独立生长。资料来源为 #link("https://monsterhunterwiki.org/wiki/Nergigante_(MHWorld)")[Monster Hunter Wiki]。]
+
+#diagram[02][实线表示状态转换，虚线表示满足特定条件时触发的全身反应。][
   // region nergigante
   #import "src/flowchart.typ": flowchart, node, edge, branch
   #import "src/theme.typ": chapter-red, klein-blue
@@ -143,20 +151,20 @@
 #grid(
   columns: (1fr), column-gutter: 10mm,
   row-gutter: 2em,
-  [#eyebrow[01  /  破刺与倒地] #parbreak()
-   白刺破碎后，若触发倒地，灭尽龙要等硬直结束、完成起身动作，才能重新选招。若其他硬直覆盖了倒地反应，就跳过起身这一步。],
-  [#eyebrow[02  /  硬化与俯冲] #parbreak()
-   多处棘刺变黑后，会出现咆哮和起飞动作。俯冲砸地时黑刺脱落，循环重新开始。],
+  [#eyebrow[01  /  状态恢复] #parbreak()
+   白刺破碎触发倒地时，灭尽龙在硬直结束并完成起身动作后恢复行动。其他硬直覆盖倒地反应时，流程跳过起身状态。],
+  [#eyebrow[02  /  循环路径] #parbreak()
+   多处棘刺硬化后，灭尽龙咆哮并起飞。俯冲结束时黑刺脱落，状态返回战斗常态。],
 )
 
 #pagebreak(weak: true)
-=== AI 决策
+=== 条件分支与路径汇合
 
-#eyebrow[NERGIGANTE  /  近身行动]
+#eyebrow[样例  /  灭尽龙  /  近身行动]
 
-图 02 中，起身只恢复行动能力。每次选招时，AI 都会检查怒态。怒气积累达标后采用发怒策略，怒态结束后再恢复普通策略。
+条件分支表示不同状态下的执行路径。图 03 以怒态和目标距离为判断条件。各路径在“收招”节点汇合，再返回“战斗常态”。
 
-#diagram[03][近身选招的策划案示例。蓝色代表普通状态，红色代表发怒状态。][
+#diagram[03][近身动作选择样例。蓝色表示普通状态，红色表示发怒状态。][
   // region nergigante-ai
   #import "src/flowchart.typ": flowchart, node, edge, branch
   #import "src/theme.typ": chapter-red, muted
@@ -188,9 +196,11 @@
 #pagebreak(weak: true)
 = 行为树设计
 
-== 灭尽龙如何选择下一步动作
+== 选择节点与顺序节点
 
-灭尽龙的动作派生#footnote[本章沿用图 02、03 的策划示例。节点规则参考 BehaviorTree.CPP 的 #link("https://behaviortree.dev/docs/nodes-library/FallbackNode/")[Fallback] 和 #link("https://www.behaviortree.dev/docs/nodes-library/SequenceNode/")[Sequence]。]
+#eyebrow[样例  /  《怪物猎人：世界》  /  灭尽龙]
+
+行为树通过选择节点和顺序节点组织条件与动作。#footnote[节点语义参考 BehaviorTree.CPP 的 #link("https://behaviortree.dev/docs/nodes-library/FallbackNode/")[Fallback] 和 #link("https://www.behaviortree.dev/docs/nodes-library/SequenceNode/")[Sequence]。]
 
 #diagram[04][灭尽龙的战斗决策。红线标出一次近身拍击后的选择，紫色节点在图 05 中展开。][
   // region combat-tree
@@ -224,18 +234,18 @@
 #v(4mm)
 #grid(
   columns: (1fr), row-gutter: 1em,
-  [#eyebrow[选择  /  从上往下尝试] #parbreak()
-   一个分支失败，才尝试下一个。恢复和俯冲的条件都不满足，轮到近身攻击。若猎人也不在近处，就先靠近。],
-  [#eyebrow[顺序  /  逐步执行] #parbreak()
-   条件通过后才执行下一步。动作还在进行时，当前分支继续等待。任一步失败，整个顺序节点就返回失败。],
+  [#eyebrow[选择节点  /  分支优先级] #parbreak()
+   选择节点按顺序检查子节点，仅在当前子节点失败时检查下一项。],
+  [#eyebrow[顺序节点  /  执行条件] #parbreak()
+   顺序节点依次执行子节点，任一子节点失败时终止执行并返回失败。],
 )
 
 #pagebreak(weak: true)
-== 拍击后如何决定是否追击
+== 子树展开
 
-前爪落地后，先检查怒态。发怒时再看猎人的位置，猎人仍在近处就追加横扫，已经撤开就放弃追击。普通状态下，灭尽龙转向猎人。
+子树用于单独展示某一分支的内部结构。图 05 展开图 04 的“拍击后续”节点。灭尽龙处于怒态且猎人仍在近处时追加横扫，处于常态时转向猎人，其余情况下放弃追击。
 
-#diagram[05][红线表示发怒且目标仍在近处。子树结束后，回到图 04 的「收招」。][
+#diagram[05][红线标示怒态追击路径。子树执行结束后，流程返回图 04 的“收招”节点。][
   // region follow-up
   #import "src/behavior-tree.typ": *
 
@@ -255,20 +265,20 @@
 ]
 
 #v(4mm)
-=== 用嵌套顺序排版
+=== 节点嵌套与路径高亮
 
-把子节点依次写进父节点，组件会自动排布并连线。`focus` 从 1 开始编号，`(1, 3)` 高亮第一条分支的第三个子节点。改成 `(3,)` 就能标出放弃追击的路径。
+组件根据嵌套关系排列节点并生成连线。`focus` 按层指定子节点序号，序号从 1 开始。图 05 中，`(1, 3)` 对应“追加横扫”，`(3,)` 对应“放弃追击”。
 
 #show-source("follow-up")
 
 #pagebreak()
 = 表格设计
 
-== 2D 地图
+== 二维网格
 
-#eyebrow[INTO THE BREACH  /  陷阵之志]
+#eyebrow[样例  /  《陷阵之志》  /  地形分布]
 
-参照《陷阵之志》,8 × 8 的方格表上标出地形和民用建筑。例如，E4 是一栋临水的民用建筑。
+`map2d` 将等长字符串映射为二维网格。图 06 在 8 × 8 网格中表示地形和建筑，E4 对应临水的民用建筑。
 
 // region terrain-map
 #import "src/map-2d.typ": map2d
@@ -291,7 +301,7 @@
   "~~...FF.",
 )
 
-#diagram[06][地图样例。][
+#diagram[06][列标采用字母，行标采用数字。网格左上角的坐标为 A1。][
   #map2d(
     terrain, bay,
     legend: (".": [平原], "~": [水域], "F": [森林], "M": [山地], "C": [民用建筑]),
@@ -302,7 +312,7 @@
 #pagebreak(weak: true)
 == 字符映射与图层叠加
 
-先给每个字符指定外观，再用等长的字符串画出地图。换一套图片或颜色时，只需要改第一个参数，地图里的位置会保持不变。
+`map2d` 的第一个参数定义字符与图像或颜色的映射，第二个参数定义网格布局。替换映射中的图片或颜色不改变单元格位置。
 
 #diagram[07][上排依次为透明、红色、蓝色和淡米黄，下排在相同底色上叠加同一张山地图标。][
   // region map-layers
@@ -325,18 +335,18 @@
 
 #show-source("map-layers")
 
-=== 读图方法
+=== 底色与透明区域
 
-第一列的 `.` 默认留空，`M` 只放图片。后面三列的大小写字符分别代表底色和带底色的山地。底色只透过图片的透明区域显示。
+图 07 第一列的 `.` 表示透明单元格，`M` 仅显示图片。其余三列分别展示纯色填充和图片叠加效果。图片的透明区域显示下层底色。
 
-纯色可以直接写 `red`，也可以写成 `":red"`。叠加时，`+` 右侧要用带引号的色名。自定义颜色用二元组 `(图片, 底色)`。
+纯色支持颜色值 `red` 和预设名称 `":red"`。图片叠加预设底色时，`+` 右侧使用带引号的色名。二元组 `(图片, 底色)` 支持自定义颜色。
 
 #pagebreak(weak: true)
-== 分开绘制地形与单位
+== 独立图层
 
-#eyebrow[INTO THE BREACH  /  险阵之志]
+#eyebrow[样例  /  《陷阵之志》  /  单位分布]
 
-沿用图 06 的地形，用 `overlay: units` 叠加单位层。把第 4 行的 `A` 从 C4 移到 D4，原来的格子就会露出平原。单位层的 `.` 表示该格没有单位。
+`overlay` 指定与底图尺寸相同的叠加层，`.` 表示该层的空位。图 08 沿用图 06 的地形。单位从 C4 移至 D4 后，C4 显示底层的平原。
 
 // region unit-map
 #let mech = image("assets/map/mech.svg")
@@ -355,14 +365,14 @@
   #map2d(
     terrain + ("A": mech, "V": enemy), bay,
     overlay: units, cell-size: 16mm,
-    legend: ("A": [我方机甲], "V": [敌方虫群], "C": [民用建筑]),
+    legend: ("A": [玩家机甲], "V": [敌方虫群], "C": [民用建筑]),
   )
 ]
 // endregion unit-map
 
-=== 同一格叠放两张图片
+=== 单元格内的图像叠加
 
-`+` 左边的图片在下，右边的图片在上。下例将单位直接叠在地形上。
+`+` 左侧的图像位于下层，右侧的图像位于上层。样例中的单位图标覆盖在地形图标上方。
 
 #grid(columns: (1fr, 40mm), align: horizon, column-gutter: 3mm, [
   #show-source("tile-stack")
@@ -376,23 +386,30 @@
 ])
 
 #pagebreak(weak: true)
-== 内容表格
+== 表格排版
 
-#eyebrow[INTO THE BREACH  /  陷阵之志  /  设施表]
+#eyebrow[样例  /  《陷阵之志》  /  设施]
 
-// 设施按功能分组，示例代码只展示表格调用。
-#let no-note = align(center)[#"-"]
-#let facilities = (
+// 设施表和虫族表共用按名称选取样例的规则。显示顺序与传入的名称一致。
+#let sample-rows(rows, names) = names.map(name => {
+  let row = rows.find(candidate => candidate.first() == name)
+  assert(row != none, message: "找不到示例行 " + repr(name))
+  row
+})
+
+#let missing-value = align(center)[#"-"]
+// region facility-data
+#let facility-data = (
   // 输电网
-  ([平民建筑], [1 或 2], [建筑被毁], [每栋损失 1 点电力], [每格有一栋或两栋]),
+  ([平民建筑], [1 (2)], [建筑被毁], [每栋损失 1 点电力], [每格有一栋或两栋]),
   ([能量塔], 2, [能量塔受损], [输电网损失电力], [最终岛，无平民居住]),
 
   // 附加目标奖励
   ([煤厂], 1, [结算时完好], [电力 +1], [电力池有两个条目]),
-  ([应急电池], 1, [结算时完好], [电力 +1], no-note),
-  ([发电机], 1, [结算时完好], [电力 +1], no-note),
-  ([古地球酒吧], 1, [结算时完好], [公司声望 +1], no-note),
-  ([诊所], 1, [结算时完好], [公司声望 +1], no-note),
+  ([应急电池], 1, [结算时完好], [电力 +1], missing-value),
+  ([发电机], 1, [结算时完好], [电力 +1], missing-value),
+  ([古地球酒吧], 1, [结算时完好], [公司声望 +1], missing-value),
+  ([诊所], 1, [结算时完好], [公司声望 +1], missing-value),
   ([防御实验室], 1, [结算时完好], [反应堆核心 +1], [首岛通关后可出现]),
   ([机器人实验室], 1, [结算时完好], [反应堆核心 +1], [首岛通关后可出现]),
 
@@ -408,11 +425,11 @@
   ([地形改造器], 2, [选择改造方向], [消灭区域内的单位，将地面变为沙地], [范围为前方 3 × 2 格，清除烟雾和火焰]),
   ([推土机], 2, [启动推土机], [填平附近的深坑], [形成可通行地面]),
   ([酸液发射器], 2, [选择落点], [溶解落点和相邻四格的单位及山体], [任务目标为清除山岭]),
-  ([迪崔特斯装置], 2, [选择弹幕类型], [全场单位获得护盾或受到 1 点伤害], [敌我双方均受影响，两种弹幕各限两次]),
+  ([迪崔特斯装置], 2, [选择弹幕类型], [全场单位获得护盾或受到 1 点伤害], [双方单位均受影响，两种弹幕各限两次]),
   ([诱饵建筑], 2, [主动引爆], [自毁并消灭四邻格单位], [不伤及相邻电网建筑]),
 
   // 战场环境与控制
-  ([护盾生成器], 1, [开局或单位入场], [为建筑和敌我双方的单位提供护盾], [摧毁后解除这些护盾]),
+  ([护盾生成器], 1, [开局或单位入场], [为建筑和双方单位提供护盾], [摧毁后解除这些护盾]),
   ([黑客设施], 1, [设施被毁], [火炮机器人转为友军], [机器人须仍存活]),
   ([酸液风暴生成器], 3, [设施存续期间], [维持酸雨，向场上单位施加酸液], [摧毁后酸雨停止]),
   ([古地球水坝], 2, [水坝被毁], [洪水淹没下游地块], [河道宽两格]),
@@ -422,6 +439,11 @@
   ([炸弹原型], 1, [原型被毁], [爆炸并波及相邻地块], [每保住一枚，声望 +1]),
   ([雷恩菲尔德炸弹], 4, [倒计时结束], [引爆炸弹，摧毁虫巢], [被毁后补投，倒计时延长 2 回合]),
 )
+// endregion facility-data
+
+#let facilities = sample-rows(facility-data, (
+  [平民建筑], [诊所], [火炮支援], [酸液风暴生成器], [雷恩菲尔德炸弹],
+))
 
 // region facility-table
 #import "src/table-des.typ": table-des
@@ -431,7 +453,7 @@
     ([名称], [耐久/HP], [触发条件], [功能], [特殊说明]),
     facilities,
     widths: (31mm, 18mm, 30mm, 45mm, 1fr),
-    inset: (x: 1.6mm, y: 1.95mm),
+    inset: (x: 1.6mm, y: 2.6mm),
     column-fill: (auto, rgb("#fdf6e3"), none, none, none),
     column-format: ("耐久/HP": value => align(center, text(weight: 700, [#value]))),
   )
@@ -439,53 +461,124 @@
 // endregion facility-table
 
 #caption[
-  #supplement-label[#text(weight: 600)[表 01]] #h(2mm) 电网建筑按格列出初始耐久，其他设施按单位列出初始 HP。奖励按单座计算。四邻格指上、下、左、右四格。
+  #supplement-label[#text(weight: 600)[表 01]] #h(2mm) 平民建筑按格列出初始耐久，其他设施按单位列出初始 HP。诊所的奖励按单座计算。
 ]
 
-#pagebreak(weak: true)
+=== 表头与数据行
 
-=== 用 table-des 绘制设施表
-
-`table-des` 依次接收表头和数据行。数组 `facilities` 中每行代表一种设施，按表头顺序填写五个值。用 `widths` 固定前四列的宽度，让末列占满剩余空间。`column-fill` 按列指定底色，`column-format` 按列名设置格式，让耐久列中的数字和“1 或 2”都加粗居中。
+`table-des` 的前两个参数分别为表头和数据行。每行的字段数量和顺序与表头一致。表 01 的 `facilities` 数组包含五条设施记录。
 
 #compact-source("facility-table")
 
-=== 虫族生命值
+`widths` 指定列宽，`column-fill` 指定列底色。表 01 的前四列采用固定宽度，末列以 `1fr` 占用剩余空间。名称列自动配色，耐久列使用淡米黄，其余列保留页面底色。
 
-下表按普通型的基础生命值升序排列。两列均不计灵虫的生命值加成。
+`column-format` 按列名指定格式。表 01 的耐久列包含数字和“1(2)”等文本符号，格式函数将两类内容统一加粗、居中。
+
+#pagebreak(weak: true)
+#eyebrow[样例  /  《陷阵之志》  /  虫族]
+
+=== 自动配色与数值对齐
+
+`column-fill: auto` 按字段顺序分配底色。数值列自动加粗、居中，文本列默认左对齐。
+
+样例中，AE 表示高级版新增种类，Alpha 表示精英型。伤害按单格基础值计算。
+
+// 中文名用 Pawns.csv 和 Pawns_ae.csv，按单位的 SkillList 对照攻击脚本。
+// ae_spawner_backend.lua 中的 Burnbug、Shaman、Dung 对应腹足虫、疟原虫、蜣螂。
+#let ae(name) = [#name#super[#text(fill: klein-blue)[AE]]]
+
+// region vek-data
+#let vek-data = (
+  ([跳虫],   1, 3, 3, 5, [网住四邻格中的一个目标，随后撕咬]),
+  ([马蜂],   2, 4, 1, 2, [前刺 1 格，精英型刺穿前方 2 格]),
+  ([圣甲虫], 2, 4, 1, 3, [炮击 2 至 5 格外的单个地块]),
+  ([蜘蛛],   2, 4, 0, 0, [投卵网住四邻格，随后孵出小蜘蛛]),
+  ([岩虫],   2, 4, 1, 2, [在周围空地筑墙，随后攻击四邻格]),
+  (ae[蚊子], 2, 4, 1, 3, [先在相邻目标格制造烟雾，随后鞭打]),
+  (ae[海星], 2, 4, 1, 2, [同时攻击自身斜向相邻的 4 格]),
+  ([萤火虫], 3, 5, 1, 3, [直线射击，击中路径上的首个目标]),
+  ([蝎子],   3, 5, 1, 3, [网住相邻目标，随后用尾刺攻击]),
+  ([螯虫],   3, 5, 1, 3, [炮击落点及沿弹道向前的下一格]),
+  ([蜈蚣],   3, 5, 1, 2, [直射酸液，波及命中格及左右两格]),
+  ([掘地虫], 3, 5, 1, 2, [横扫正前方一排 3 格]),
+  ([爆卵虫], 3, 4, 1, 2, [抛出的虫卵最后爆炸，波及四邻格]),
+  (ae[腹足虫], 3, 4, 1, 3, [直线出钩，将单位拉到身前相邻格。钩住固定目标时，自身移至目标旁。]),
+  (ae[弹跳虫], 3, 4, 1, 3, [击退相邻目标 1 格，自身后退 1 格]),
+  (ae[飞蛾],   3, 5, 1, 3, [炮击 2 至 5 格外的目标，将目标推远 1 格，自身后退 1 格]),
+  (ae[疟原虫], 3, 5, 1, 3, [投放孢子，孢子直射并击退目标，随后自毁]),
+  (ae[蜣螂],   3, 5, 1, 3, [在相邻空地放置爆炸岩石再击打。若目标格已有单位，则直接攻击]),
+  ([甲壳虫], 4, 5, 1, 3, [直线冲撞，将目标向前推 1 格]),
+)
+// endregion vek-data
+
+#let veks = sample-rows(vek-data, (
+  [跳虫], [马蜂], [蜘蛛], ae[腹足虫], ae[飞蛾],
+))
 
 // region vek-hp
 #table-des(
-  ([虫种], [英文名], [普通型 HP], [Alpha HP], [攻击方式]),
-  (
-    ([跳虫],   [Leaper],    1, 3, [结网后刺击]),
-    ([马蜂],   [Hornet],    2, 4, [向前突刺]),
-    ([圣甲虫], [Scarab],    2, 4, [抛射炮弹]),
-    ([蜘蛛],   [Spider],    2, 4, [投掷蛛卵]),
-    ([岩虫],   [Digger],    2, 4, [筑起石墙后攻击邻格]),
-    ([萤火虫], [Firefly],   3, 5, [直线发射弹丸]),
-    ([蝎子],   [Scorpion],  3, 5, [结网后刺击]),
-    ([螯虫],   [Crab],      3, 5, [抛射攻击两格]),
-    ([蜈蚣],   [Centipede], 3, 5, [喷射酸液]),
-    ([掘地虫], [Burrower],  3, 5, [横扫三格]),
-    ([爆卵虫], [Blobber],   3, 4, [投掷延时爆炸物]),
-    ([甲壳虫], [Beetle],    4, 5, [直线冲撞并推开目标]),
-  ),
-  widths: (24mm, 31mm, 27mm, 27mm, 1fr),
+  ([种类], [普通型 HP], [Alpha HP], [普通型伤害], [Alpha 伤害], [攻击方式]),
+  veks,
+  widths: (18mm, 21mm, 20mm, 22mm, 22mm, 1fr),
+  inset: (x: 1.25mm, y: 1.9mm),
   column-fill: auto,
 )
 // endregion vek-hp
 
-=== 转置后比较同一属性
+#compact-source("vek-hp")
 
-设置 `transpose: true` 后，虫种移到顶部，原来的列底色随字段一起转为行底色。
+=== 表格转置
+
+`transpose: true` 将原表的列转换为行，各字段保留原有底色。样例从同一组数据中提取种类和两列 HP，用于横向比较五种敌虫的生命值。
 
 // region compare-hp
 #table-des(
-  ([虫种], [普通型 HP], [Alpha HP]),
-  (([跳虫], 1, 3), ([萤火虫], 3, 5), ([爆卵虫], 3, 4)),
+  ([种类], [普通型 HP], [Alpha HP]),
+  veks.map(row => row.slice(0, 3)),
   transpose: true, column-fill: auto,
 )
 // endregion compare-hp
 
 #compact-source("compare-hp")
+
+#pagebreak(weak: true)
+== 导入 CSV
+
+`table-des` 接收 `csv(...)` 返回的二维数组。首行定义列名，其余各行对应数据记录。组件按列名筛选和排序，并按 `fields` 指定的顺序排版。
+
+#eyebrow[样例  /  《陷阵之志》高级版  /  特殊单位]
+
+// region csv-table
+#import "src/table-des.typ": table-des
+
+#table-des(
+  csv("data/vek-advanced.csv"),
+  fields: ("名称", "HP", "伤害", "攻击方式或效果"),
+  filter: row => row.展示 == 1,
+  sort-by: "HP",
+  limit: 5,
+  widths: (26mm, 33mm, 18mm, 1fr),
+  inset: (x: 1.8mm, y: 2.4mm),
+  column-fill: (auto, rgb("#fdf6e3"), none, none),
+  column-format: (
+    HP: (steps: 7,),
+    伤害: value => align(center, [#value]),
+  ),
+)
+// endregion csv-table
+
+#caption[
+  #supplement-label[#text(weight: 600)[表 02]] #h(2mm) 每段橙色刻度表示 1 HP。螯虫首领的“2 / 1”分别表示落点和沿途每格的伤害。疟原虫首领的伤害来自邪恶孢子，两行数值不叠加。
+]
+
+=== 文件格式与字段类型
+
+CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段识别为缺失值，将常规整数和小数转为数值。“即死”和“2 / 1”等混合内容保留为文本。
+
+#raw(file-lines("data/vek-advanced.csv").slice(0, 4).join("\n"), block: true)
+
+=== 记录筛选与列选择
+
+样例文件包含 17 条记录。`filter` 选取“展示”值为 1 的记录，`sort-by` 按 HP 升序排列，`limit` 限制输出数量。`fields` 仅列出正文所需的四个字段，筛选用的“展示”列不参与排版。
+
+#compact-source("csv-table")

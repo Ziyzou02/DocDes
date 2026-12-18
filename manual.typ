@@ -771,3 +771,102 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 独立排版时，`#import "src/segmented-scale.typ": segmented-scale` 导入刻度组件。\
 `#segmented-scale(5, ..base, shape: ":star", color: by-value)` 复用表 03 的配置。
+
+#pagebreak(weak: true)
+= 数学公式与可视化
+
+== 公式与变量
+
+#eyebrow[样例  /  《最终幻想 VII》原版  /  单体物理伤害]#footnote[单次命中，无暴击、额外修正或溢出。公式来源为 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395")[Battle Mechanics FAQ] 与 #link("https://wiki.ffrtt.ru/index.php/FF7/DamageFormula")[Final Fantasy Inside]。]
+
+#v(4mm)
+#let physical-formula-code = example-code("physical-formula", leading: 0.42em)
+// region physical-formula
+#import "src/formula.typ": formula
+
+#formula($
+  H = min(9999, max(1, floor(
+    (1 -( 2^8 - 1 - R ) / 2^12 )floor(
+      frac(P (2^9 - D) (A + floor((A + L) / 2^5) floor((A L) / 2^5)), 2^13)
+    )
+  )))
+$,
+  size: 13pt,
+  terms: (
+    ($A$, [攻击力]), ($L$, [等级]), ($P$, [招式威力]),
+    ($D$, [目标物理防御力]), ($R$, [随机整数（0 至 255）]), ($H$, [最终伤害]),
+  ),
+)
+// endregion physical-formula
+
+=== 源码
+
+#physical-formula-code
+
+=== 常用语法
+
+`$x$` 为行内公式，`$ x $` 为独立公式。`size` 指定字号，`terms` 列出符号及其含义。
+
+#syntax-guide(
+  (36mm, 56mm, 1fr), first-heading: [排版效果],
+  (9mm, (
+    ([$(A + L) / 2^5$], "(A + L) / 2^5", [圆括号将整个和式作为分子。]),
+    ([$frac(P (2^9 - D), 2^13)$], "frac(P (2^9 - D), 2^13)", [两个参数分别指定分子与分母。]),
+  )),
+  (7.5mm, (
+    ([$floor(x)$], "floor(x)", [向下取整，括号随内容高度伸缩。]),
+    ([$min(b, max(a, x))$], "min(b, max(a, x))", [将数值限制在下限 $a$ 与上限 $b$ 之间。]),
+    ([$x_i^2$], "x_i^2", [`_` 表示下标，`^` 表示上标。]),
+    ([$A times L$], "A times L", [`times` 显示乘号，`A L` 表示并列相乘。]),
+  )),
+)
+
+#pagebreak(weak: true)
+== 函数绘图与阈值
+
+// region base-damage
+#let base-damage(a, level) = {
+  let u = calc.floor((a + level) / 32)
+  let v = calc.floor(a * level / 32)
+  a + u * v
+}
+#let damage-at(level) = base-damage(64, level)
+// endregion base-damage
+
+`function-plot` 按给定的横坐标计算函数值。折线模式 `":line"` 连接相邻采样点，阶梯模式 `":step"` 将当前值保持到下一个采样点。
+
+#let damage-plot-code = example-code("damage-plot")
+#diagram[09][固定攻击力为 64 时，等级与物理基础伤害的关系。橙色标记给出跳变后的等级与基础伤害。][
+  // region damage-plot
+  #import "src/formula.typ": function-plot
+
+  #function-plot(
+    damage-at, range(16, 81),
+    x-label: [等级], y-label: [物理基础伤害],
+    x-ticks: range(16, 81, step: 8), y-ticks: range(0, 801, step: 200),
+    mode: ":step", marks: (32, 64),
+  )
+  // endregion damage-plot
+]
+
+=== 采样与刻度
+
+`range(16, 81)` 生成 16 至 80 的整数等级，每级取样一次。`x-ticks` 和 `y-ticks` 分别指定横纵轴刻度，首尾刻度决定显示范围。`marks` 指定需要标注的采样点。
+
+#damage-plot-code
+
+=== 相邻差值
+
+攻击力固定为 64 时，相邻等级的基础伤害差值为 $Delta B(L) = B(64, L) - B(64, L - 1)$。从 32 级升至 63 级期间，第一个取整项保持为 3，每升一级增加 6 点基础伤害。
+
+#grid(
+  columns: (1fr, 1fr), column-gutter: 8mm,
+  ..(32, 64).map(level => {
+    let before = damage-at(level - 1)
+    let after = damage-at(level)
+    block(width: 100%, stroke: (top: 0.7pt + rule), inset: (top: 3mm))[
+      #eyebrow[等级 #(level - 1) → #level] #parbreak()
+      #text(14pt)[$ #after - #before = #text(fill: klein-blue, weight: 700)[#(after - before)] $]
+    ]
+  }),
+)

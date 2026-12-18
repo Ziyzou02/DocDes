@@ -50,6 +50,9 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 12 | 表格转置与自定义配色 | `#let compare-hp-code` |
 | 13 | 表 02 导入 CSV | `#let csv-table-code` |
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
+| 15 | 式（1）公式与变量、常用语法 | `#let physical-formula-code` |
+| 16 | 图 09 采样函数 | `// region base-damage` |
+| 16 | 图 09 函数绘图与阈值 | `#let damage-plot-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -125,6 +128,15 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 配色函数逐格接收字典 `s`，包含原值 `s.value`、总格数 `s.steps`、序号 `s.index`（从 1 开始）、填充状态 `s.active`（`s.index <= s.value`）和实际尺寸 `s.size`。绘制函数还可读取解析后的颜色 `s.fill`。图形的宽高应限制在 `s.size` 以内。
 
+## 数学公式与可视化
+
+[公式与绘图组件](src/formula.typ) 支持数学排版与函数绘图。正文第 15 页用一条公式表示《最终幻想 VII》原版的单体物理伤害，包含攻击力、等级、招式威力、目标防御力和随机整数。样例限定为单次命中，无暴击、额外修正或溢出。公式来源为 [Battle Mechanics FAQ](https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395) 和 [Final Fantasy Inside 的 X1 公式](https://wiki.ffrtt.ru/index.php/FF7/DamageFormula)。
+
+- `formula` 接收块级数学公式，按出现顺序编号。`size` 指定公式字号，默认 16 pt，式（1）设置为 `size: 13pt`。公式超出版心时自动缩小以避开编号。`terms` 为符号与说明组成的二元组数组，`columns` 指定说明列数，默认 3 列。
+- `function-plot(f, samples)` 对严格递增的横坐标数组逐点求值。默认模式 `":line"` 连接相邻采样点，`":step"` 在下一采样点跳变。第 16 页图 09 仅展示物理基础伤害与等级的关系，样例固定攻击力为 64。
+- `x-ticks` 和 `y-ticks` 为严格递增的刻度数组，范围须覆盖全部采样值。默认以数据范围的两端为刻度。横纵轴标题分别由 `x-label` 和 `y-label` 指定。
+- `marks` 接收采样点中需要标记的横坐标。`color` 和 `highlight` 分别设置线条与标记颜色。`height` 控制绘图区高度，默认 70 mm。
+
 ## 新建策划书
 
 策划书入口文件 `plan.typ` 位于项目根目录，编译命令为 `typst compile plan.typ`。
@@ -178,6 +190,7 @@ DocDes/
 │   ├── map-2d.typ         字符映射、方格地图、坐标和图例
 │   ├── table-des.typ      通用表格、列底色、转置与数值格式
 │   ├── segmented-scale.typ 分段刻度、逐格配色与图形绘制
+│   ├── formula.typ        公式编号、变量说明与函数绘图
 │   └── theme.typ          色板与通用文字样式
 ├── assets/
 │   ├── docdes.svg         圆体渐变字标

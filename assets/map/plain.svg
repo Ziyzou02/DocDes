@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>平原</title>
+  <g transform="translate(3 6)">
+    <path fill="#b8cba2" d="M2 0h1v1h-1ZM1 1h3v1h-3ZM8 2h1v1h-1ZM7 3h3v1h-3Z"/>
+  </g>
+</svg>

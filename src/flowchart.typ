@@ -90,14 +90,10 @@
   if e.arrow in ("end", "both") { tip(path(b), tangent(b), e.color) }
 }
 
-/// 默认按 pos 给出的物理坐标排布。开启 loop 后按声明顺序自动连成一圈。
-#let flowchart(width: 100%, box-size: (36mm, 14mm), radius: 3mm, font-size: 12pt,
-               loop: false, orbit: (59mm, 55mm), ..items) = {
+// 保留节点的声明顺序，环形布局按此顺序连接相邻节点。
+#let collect-items(items, loop) = {
   let nodes = (:)
   let edges = ()
-  let (rx, ry) = orbit
-  let (w, h) = box-size
-  assert(w > 0pt and h > 0pt and rx > 0pt and ry > 0pt, message: "节点尺寸和环半径须为正数")
   assert(items.named().len() == 0, message: "未识别的流程图参数 " + repr(items.named().keys()))
   for item in items.pos() {
     if "id" in item {
@@ -108,52 +104,81 @@
   }
   let count = nodes.len()
   assert(count >= (if loop { 3 } else { 1 }), message: "循环至少需要三个节点，普通图至少需要一个节点")
+  (nodes, edges)
+}
+
+// 手动布局按节点位置取边界，环形布局为完整的椭圆弧留出空间。
+#let chart-frame(nodes, box-size, orbit, loop) = {
+  let (rx, ry) = orbit
+  let (w, h) = box-size
+  let count = nodes.len()
   let step = 360deg / count
   let ellipse(t) = (rx * calc.sin(t * step), -ry * calc.cos(t * step))
   let coords = if loop { range(count).map(ellipse) } else { nodes.values().map(n => n.pos) }
-  let xs = coords.map(p => p.first())
-  let ys = coords.map(p => p.last())
-  let left-x = (if loop { -rx } else { calc.min(..xs) }) - w / 2 - 1mm
-  let top-y = (if loop { -ry } else { calc.min(..ys) }) - h / 2 - 1mm
-  let total-w = (if loop { rx } else { calc.max(..xs) }) + w / 2 + 1mm - left-x
-  let total-h = (if loop { ry } else { calc.max(..ys) }) + h / 2 + 1mm - top-y
+  let xs = if loop { (-rx, rx) } else { coords.map(p => p.first()) }
+  let ys = if loop { (-ry, ry) } else { coords.map(p => p.last()) }
+  let left-x = calc.min(..xs) - w / 2 - 1mm
+  let top-y = calc.min(..ys) - h / 2 - 1mm
+  let total-w = calc.max(..xs) + w / 2 + 1mm - left-x
+  let total-h = calc.max(..ys) + h / 2 + 1mm - top-y
   let point(p) = diff(p, (left-x, top-y))
   let centers = nodes.keys().zip(coords.map(point)).to-dict()
+  let arc-point(t) = point(ellipse(t))
+  let arc-tangent(t) = (rx * calc.cos(t * step), ry * calc.sin(t * step))
+  (width: total-w, height: total-h, centers: centers,
+    arc-point: arc-point, arc-tangent: arc-tangent, step: step)
+}
+
+#let draw-edges(edges, frame, box-size, loop) = {
+  let centers = frame.centers
+  if loop {
+    let ids = centers.keys()
+    let count = ids.len()
+    let arc-point = frame.arc-point
+    let arc-tangent = frame.arc-tangent
+    for i in range(count) {
+      let next = calc.rem(i + 1, count)
+      let start = ids.at(i)
+      let end = ids.at(next)
+      // 显式指定相邻连线时，用它覆盖默认弧线的样式和标签。
+      let index = edges.position(e => e.from == start and e.to == end)
+      let e = if index == none { edge(start, end) } else { edges.remove(index) }
+      connect(e, t => arc-point(i + t), t => arc-tangent(i + t), box-size, arc: frame.step)
+    }
+  }
+  for e in edges {
+    for id in (e.from, e.to) {
+      assert(id in centers, message: "连线引用了不存在的节点 " + repr(id))
+    }
+    let p = centers.at(e.from)
+    let v = diff(centers.at(e.to), p)
+    assert(v != (0pt, 0pt), message: "连线两端必须位于不同位置")
+    connect(e, t => shift(p, v, t), t => v, box-size)
+  }
+}
+
+/// 默认按 pos 给出的物理坐标排布。开启 loop 后按声明顺序自动连成一圈。
+#let flowchart(width: 100%, box-size: (36mm, 14mm), radius: 3mm, font-size: 12pt,
+               loop: false, orbit: (59mm, 55mm), ..items) = {
+  let (rx, ry) = orbit
+  let (w, h) = box-size
+  assert(w > 0pt and h > 0pt and rx > 0pt and ry > 0pt, message: "节点尺寸和环半径须为正数")
+  let (nodes, edges) = collect-items(items, loop)
+  let frame = chart-frame(nodes, box-size, orbit, loop)
 
   set par(justify: false, leading: 0.35em)
   set text(size: font-size, fill: ink)
-  let picture = block(width: total-w, height: total-h, breakable: false, {
-    if loop {
-      for i in range(count) {
-        let next = calc.rem(i + 1, count)
-        let start = nodes.keys().at(i)
-        let end = nodes.keys().at(next)
-        // 显式指定相邻连线时，用它覆盖默认弧线的样式和标签。
-        let index = edges.position(e => e.from == start and e.to == end)
-        let e = if index == none { edge(start, end) } else { edges.remove(index) }
-        let path(t) = point(ellipse(i + t))
-        let tangent(t) = (rx * calc.cos((i + t) * step), ry * calc.sin((i + t) * step))
-        connect(e, path, tangent, box-size, arc: step)
-      }
-    }
-    for e in edges {
-      for id in (e.from, e.to) {
-        assert(id in centers, message: "连线引用了不存在的节点 " + repr(id))
-      }
-      let p = centers.at(e.from)
-      let v = diff(centers.at(e.to), p)
-      assert(v != (0pt, 0pt), message: "连线两端必须位于不同位置")
-      connect(e, t => shift(p, v, t), t => v, box-size)
-    }
+  let picture = block(width: frame.width, height: frame.height, breakable: false, {
+    draw-edges(edges, frame, box-size, loop)
     for (id, n) in nodes {
-      at(diff(centers.at(id), (w / 2, h / 2)), block(
+      at(diff(frame.centers.at(id), (w / 2, h / 2)), block(
         width: w, height: h, radius: radius, fill: n.fill, stroke: 1pt + n.stroke,
         align(center + horizon, text(fill: n.color, n.body)),
       ))
     }
   })
   block(width: width, breakable: false, layout(size => {
-    let ratio = calc.min(100%, size.width / total-w * 100%)
+    let ratio = calc.min(100%, size.width / frame.width * 100%)
     align(center, scale(x: ratio, y: ratio, reflow: true, picture))
   }))
 }

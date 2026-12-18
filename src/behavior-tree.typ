@@ -28,6 +28,7 @@
   assert(node-width > 0pt and level-gap > 0pt and row-gap >= 0pt and font-size > 0pt,
     message: "行为树的节点宽度、层距、字号须为正值，行距不能为负")
   assert(type(focus) == array, message: "focus 须为子节点序号数组，例如 (2, 1)")
+
   let card(n, selected) = {
     // 将文字样式放进被测量的内容，保证 measure 和实际排版使用相同的行距。
     set par(justify: false, leading: 0.35em)
@@ -44,10 +45,34 @@
   }
 
   let at(x, y, body) = place(top + left, dx: x, dy: y, body)
+
+  let child-x = node-width + level-gap
+  let joint = node-width + level-gap / 2
+
+  // 先画共同的分支线，再沿选定路径加粗着色。
+  let draw-branches(mid, anchors, next) = {
+    let wire(x, y, x2, y2, stroke: 0.8pt + muted) = {
+      if (x, y) != (x2, y2) {
+        at(0pt, 0pt, line(start: (x, y), end: (x2, y2), stroke: stroke))
+      }
+    }
+    wire(node-width, mid, joint, mid)
+    wire(joint, anchors.first(), joint, anchors.last())
+    for y in anchors { wire(joint, y, child-x, y) }
+    if next != none {
+      let y = anchors.at(next)
+      let active = wire.with(stroke: 1.45pt + highlight)
+      active(node-width, mid, joint, mid)
+      active(joint, mid, joint, y)
+      active(joint, y, child-x, y)
+    }
+  }
+
   // 每棵子树返回实际宽高、根节点中心高度和图形。长标签换行时一并调整行距。
   let arrange(n, path) = {
     assert(type(n) == dictionary and n.at("kind", default: none) in styles,
       message: "请用 selector、sequence、condition、action 或 subtree 构造行为树节点")
+    // none 表示不在高亮路径上，空数组表示已抵达目标节点。
     let next = if path != none and path != () {
       let i = path.first()
       assert(type(i) == int and 1 <= i and i <= n.children.len(),
@@ -63,7 +88,6 @@
     let parts = ()
     let anchors = ()
     let height = 0pt
-    let child-x = node-width + level-gap
     let total-w = 0pt
     for (i, child) in n.children.enumerate() {
       let part = arrange(child, if i == next { path.slice(1) } else { none })
@@ -76,27 +100,14 @@
       height += part.h
       total-w = calc.max(total-w, child-x + part.w)
     }
+
+    // 父节点与首尾子节点的中点对齐。父节点较高时整组下移，防止顶部越界。
     let mid = (anchors.first() + anchors.last()) / 2
     let offset = calc.max(0pt, h / 2 - mid)
     height = offset + calc.max(height, mid + h / 2)
     mid += offset
-    let joint = node-width + level-gap / 2
     let diagram = block(width: total-w, height: height, breakable: false, {
-      let wire(x, y, x2, y2, stroke: 0.8pt + muted) = {
-        if (x, y) != (x2, y2) {
-          at(0pt, 0pt, line(start: (x, y), end: (x2, y2), stroke: stroke))
-        }
-      }
-      wire(node-width, mid, joint, mid)
-      wire(joint, anchors.first() + offset, joint, anchors.last() + offset)
-      for y in anchors { wire(joint, y + offset, child-x, y + offset) }
-      if next != none {
-        let y = anchors.at(next) + offset
-        let active = wire.with(stroke: 1.45pt + highlight)
-        active(node-width, mid, joint, mid)
-        active(joint, mid, joint, y)
-        active(joint, y, child-x, y)
-      }
+      draw-branches(mid, anchors.map(y => y + offset), next)
       at(0pt, mid - h / 2, item)
       for (top-y, body) in parts { at(child-x, top-y + offset, body) }
     })

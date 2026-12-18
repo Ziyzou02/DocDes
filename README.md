@@ -75,6 +75,62 @@ typst compile manual.typ
 - `focus` 从根节点开始逐层指定子项序号，从 1 起算。示例中的 `(1, 2)` 高亮「前爪拍击」，`(2,)` 高亮「接近猎人」。省略即可关闭高亮，颜色由 `highlight` 控制。组件只绘图，路径由作者指定。
 - `node-width`、`level-gap`、`row-gap` 和 `font-size` 控制节点宽度、层间距、行距和字号。超过 `width` 时整图等比缩小。整棵树保持在同一页，较大的树可按子树拆图。
 
+## 绘制 2D 地图
+
+[地图组件](src/map-2d.typ)使用 Typst 原生表格。`map2d(映射字典, 地图行)` 先定义字符的外观，再指定排列方式。每个字符串是一行，每个字符是一格，各行须等长。组件没有固定的地形或游戏规则。
+
+```typst
+#import "src/map-2d.typ": map2d
+
+#map2d(
+  (
+    "M": image("assets/map/mountain.svg"),
+    "F": image("assets/map/forest.svg") + ":red",
+    "C": (image("assets/map/city.svg"), rgb("#FDF6E3")),
+    "~": ":blue",
+  ),
+  (
+    "MM..F.~~",
+    ".M.F..~~",
+    "..C..~~.",
+    "F...C~..",
+    "FF......",
+    "..~~.C.M",
+    ".~~.C..M",
+    "~~...FF.",
+  ),
+  legend: ("M": [山地], "F": [森林], "C": [建筑], "~": [水域]),
+)
+```
+
+- `.` 默认透明，可自行覆盖。其他字符需要在字典中定义。纯色支持 `blue`、`":blue"` 和 `rgb("#FDF6E3")`，也可以传入 Typst 渐变。
+- 透明 PNG 和 SVG 可直接用 `image(...)`。叠加预设底色写作 `image(...) + ":red"`，保留引号。通用写法为 `(image(...), 底色)`，例如 `(image("assets/map/forest.svg"), red)`。底色只在透明区域和图片留白处可见。
+- `cell-size` 默认 18mm，地图过宽时自动缩小。图片默认按 `fit: "contain"` 完整显示，也可用 `"cover"` 裁切铺满。
+- 左上角为 A1，`axes: false` 隐藏坐标。图例默认关闭，`legend: true` 显示实际用到的字符，传入名称字典可自定顺序和标签。
+
+### 叠加地形与单位
+
+固定的组合可以直接写成 `image("assets/map/forest.svg") + image("assets/map/mech.svg")`。图片按从左到右的顺序由底向上绘制，透明区域露出下层。多张图片也可以配底色，例如 `(forest + mech, rgb("#c2dbbd"))`。
+
+单位需要移动时，保持地形行不变，把同尺寸的单位行传给 `overlay`。两层共用字符映射。单位层里的 `.` 始终表示空位，即使底图的 `.` 已定义为平原。
+
+```typst
+#import "src/map-2d.typ": map2d
+
+#let terrain = (
+  ".": (image("assets/map/plain.svg"), rgb("#e6edda")),
+  "F": (image("assets/map/forest.svg"), rgb("#c2dbbd")),
+)
+#let units = ("A": image("assets/map/mech.svg"), "V": image("assets/map/enemy.svg"))
+
+#map2d(terrain + units, ("F...", "...F"),
+  overlay: (".A..", "..V."),
+  legend: ("A": [机甲], "V": [敌虫]),
+)
+```
+
+手册第 11 页复用第 9 页的 8 × 8 地形，示例源码在 `manual.typ` 的 `unit-map` 和 `tile-stack` 区段。
+
 ## 新建策划书
 
 在项目根目录新建 `plan.typ`，复制以下内容，运行 `typst compile plan.typ`。
@@ -121,14 +177,16 @@ DocDes/
 │   ├── docdes.typ         页眉页脚、排版规则、封面和目录
 │   ├── flowchart.typ      圆角节点、箭头、条件分支和 Game Loop
 │   ├── behavior-tree.typ  行为树自动排版与路径高亮
+│   ├── map-2d.typ         字符映射、方格地图、坐标和图例
 │   └── theme.typ          色板与通用文字样式
 ├── assets/
 │   ├── docdes.svg         圆体渐变字标
+│   ├── map/               2D 地图示例的透明 SVG 图标
 │   └── …                  独立示例的插画素材
 └── examples/              独立示例与绘图源码
 ```
 
-手册只依赖 `src/` 和 `assets/docdes.svg`。在根目录运行 `typst compile --root . examples/river.typ build/river.pdf` 可单独编译《听见河岸》。
+编译手册需要 `src/`、`assets/docdes.svg` 和 `assets/map/`。在根目录运行 `typst compile --root . examples/river.typ build/river.pdf` 可单独编译《听见河岸》。
 
 ## Typst 官方文档
 

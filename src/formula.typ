@@ -1,4 +1,4 @@
-#import "theme.typ": ink, muted, rule, klein-blue, preset-color
+#import "theme.typ": ink, muted, rule, klein-blue, preset-color, equation-number
 
 // 两侧预留相同的编号空间。过宽时仅缩小公式，变量说明保持原字号。
 #let numbered-formula(body, size) = layout(area => {
@@ -6,7 +6,7 @@
   let natural = measure(text(size, body)).width
   let margin = measure(text(size, [(00)])).width + 1.5mm
   let factor = calc.min(1, area.width / (natural + 2 * margin))
-  set math.equation(numbering: "(1)")
+  set math.equation(numbering: equation-number)
   text(size * factor, fill: ink, body)
 })
 
@@ -32,8 +32,10 @@
 )
 
 // 刻度首尾决定显示范围。显式检查范围，避免采样点越过坐标轴。
-#let check-axis(values, name) = {
+#let check-axis(values, name, ordered: true) = {
   assert(type(values) == array and values.all(v => type(v) in (int, float)), message: name + "须为数值数组")
+  assert(values.len() > 0, message: name + "不能为空")
+  if not ordered { return }
   assert(values.len() >= 2, message: name + "至少需要两个数值")
   for i in range(1, values.len()) {
     assert(values.at(i) > values.at(i - 1), message: name + "须严格递增")
@@ -76,7 +78,7 @@
 }
 
 // 横轴保留采样端点，纵轴向外取整。截短的首尾区间仍沿用完整区间的次刻度间距。
-#let plot-axis(values, horizontal: false, label: [], position: ":center", ticks: auto, minor: 4) = {
+#let plot-axis(values, horizontal: false, has-markers: false, label: [], position: ":center", ticks: auto, minor: 4) = {
   assert(position in (":center", ":end"), message: "坐标轴标题位置须为 \":center\" 或 \":end\"")
   let low = calc.min(..values)
   let high = calc.max(..values)
@@ -87,14 +89,16 @@
   } else {
     assert(ticks == auto or (type(ticks) in (int, float) and ticks > 0),
       message: "ticks 须为 auto、正数间隔或递增的刻度数组")
+    // 自动刻度下给标记留出边距，避免标记与边框重合。
+    let padding = if has-markers and ticks == auto { (high - low) * 0.04 } else { 0 }
     if low == high {
       let pad = if ticks == auto { 1 } else { ticks }
       low -= pad
       high += pad
     }
     let step = if ticks == auto { tick-step(high - low) } else { ticks }
-    divisions = tick-range(low, high, step)
-    ticks = if horizontal {
+    divisions = tick-range(low - padding, high + padding, step)
+    ticks = if horizontal and padding == 0 {
       (low, ..divisions.filter(t => low < t and t < high), high)
     } else { divisions }
   }
@@ -113,21 +117,61 @@
 #let series-options(option, count, defaults, name) = {
   if option == auto { return range(count).map(i => defaults.at(calc.rem(i, defaults.len()))) }
   if type(option) != array { return (option,) * count }
-  assert(option.len() == count, message: name + " 的元素数量须与曲线数量一致")
+  assert(option.len() == count, message: name + " 的元素数量须与数据组数一致")
   option
+}
+
+// marker-stroke 的长度指定标记的整体尺寸，空心轮廓按尺寸等比缩放。
+#let plot-marker(shape, spec, series-color) = {
+  if shape in (auto, ":auto", ":empty", none) { return (none, 0pt) }
+  let pen = if spec in (auto, ":auto") { stroke(series-color) }
+    else if type(spec) == stroke { spec }
+    else { stroke(preset-color(spec)) }
+  let size = if pen.thickness == auto { 4.8pt } else { pen.thickness }
+  let paint = if pen.paint == auto { series-color } else { pen.paint }
+  assert(size > 0pt, message: "marker-stroke 的标记尺寸须为正长度")
+  let rim = 0.11 * size
+  let symbol = if shape == ":circle" {
+    circle(radius: size / 2, fill: paint, stroke: none)
+  } else if shape == ":tri" {
+    let height = calc.sqrt(3) / 2 * size
+    polygon((size / 2, 0pt), (size, height), (0pt, height), fill: paint, stroke: none)
+  } else if shape == ":square" {
+    // 内外路径反向闭合，保留透明中心，避免 PDF 渲染器分别取整四条细描边。
+    let inner = size - rim
+    curve(
+      curve.move((0pt, 0pt)), curve.line((size, 0pt)),
+      curve.line((size, size)), curve.line((0pt, size)), curve.close(),
+      curve.move((rim, rim)), curve.line((rim, inner)),
+      curve.line((inner, inner)), curve.line((inner, rim)), curve.close(),
+      fill: paint, stroke: none,
+    )
+  } else if shape == ":star" {
+    // 正五角星的内外顶点交替排列，首个外顶点朝上。
+    let ratio = (3 - calc.sqrt(5)) / 2
+    let radius = (size - rim) / 2
+    let vertices = range(10).map(i => {
+      let angle = i * 36deg
+      let r = if calc.even(i) { radius } else { radius * ratio }
+      (radius + r * calc.sin(angle), radius - r * calc.cos(angle))
+    })
+    polygon(..vertices, fill: none, stroke: (paint: paint, thickness: rim, join: "round"))
+  } else { panic("未知的数据点标记 " + repr(shape)) }
+  (box(width: size, height: size, place(center + horizon, symbol)), size)
 }
 
 // 线型独立于采样点的连接方式。曲线和图例共用同一画笔。
 #let plot-stroke(paint, style) = {
-  let pen = (paint: preset-color(paint), thickness: 1.45pt)
-  if style in (":-", ":solid") { pen }
+  let pen = (paint: paint, thickness: 1.45pt)
+  if style == ":empty" { none }
+  else if style in (":-", ":solid") { pen }
   else if style in (":--", ":dash") { (..pen, dash: (6pt, 3pt)) }
   else if style in (":-.", ":dashdot") { (..pen, cap: "round", dash: (5pt, 3.5pt, 0pt, 3.5pt)) }
   else if style in (":..", ":dots") { (..pen, cap: "round", dash: (0pt, 3.6pt)) }
   else { panic("未知的曲线线型 " + repr(style)) }
 }
 
-#let plot-lines(samples, data, color, style) = {
+#let plot-lines(samples, data, color, style, marker, marker-stroke) = {
   let named = type(data) == dictionary
   let sources = if named { data.values() } else { (data,) }
   let labels = if named { data.keys() } else { (none,) }
@@ -135,23 +179,42 @@
   assert(count > 0, message: "至少需要一组数据")
   let colors = series-options(color, count, plot-colors, "color")
   let styles = series-options(style, count, plot-styles, "style")
+  let markers = series-options(marker, count, (":empty",), "marker")
+  let strokes = series-options(marker-stroke, count, (auto,), "marker-stroke")
+  // 纯散点图按原始下标配对，允许单点、重复或无序的横坐标。
+  check-axis(samples, "采样点", ordered: styles.any(s => s != ":empty"))
   sources.enumerate().map(((i, source)) => {
+    let paint = preset-color(colors.at(i))
+    let pen = plot-stroke(paint, styles.at(i))
+    let (symbol, size) = plot-marker(markers.at(i), strokes.at(i), paint)
     let values = if type(source) == function { samples.map(source) } else { source }
     assert(type(values) == array and values.all(v => type(v) in (int, float)),
-      message: "每条曲线须提供数值数组或返回数值的函数")
+      message: "每组数据须提供数值数组或返回数值的函数")
     assert(values.len() == samples.len(), message: "每组数据的长度须与采样点数量一致")
-    (values: values, label: labels.at(i), pen: plot-stroke(colors.at(i), styles.at(i)))
+    (values: values, label: labels.at(i), pen: pen, marker: symbol, size: size)
+  })
+}
+
+// 图例与绘图区共用线型和标记，标记位于线段中央。
+#let legend-sample(s) = {
+  let width = calc.max(2 * text.size, s.size.to-absolute())
+  box(width: width, height: s.size, {
+    if s.pen != none { place(center + horizon, line(length: width, stroke: s.pen)) }
+    if s.marker != none { place(center + horizon, s.marker) }
   })
 }
 
 // 线样和间距随字号变化，仅在空间不足时整体缩小图例。
 #let plot-legend(entries, width, height, outside: false) = {
-  let items = entries.map(s => grid(
-    columns: (2em, auto), align: horizon, column-gutter: 0.6em,
-    line(length: 2em, stroke: s.pen), text(fill: ink, s.label),
+  let visible = entries.filter(s => s.pen != none or s.marker != none)
+  if visible.len() == 0 { return none }
+  let items = visible.map(s => grid(
+    columns: (auto, auto), align: horizon, column-gutter: 0.6em,
+    legend-sample(s),
+    text(fill: ink, s.label),
   ))
   let body = if outside {
-    stack(dir: ltr, spacing: 1.5em, ..items)
+    grid(columns: (auto,) * items.len(), column-gutter: 1.5em, align: horizon, ..items)
   } else {
     let paper = if type(page.fill) == color { page.fill } else { white }
     box(fill: paper.transparentize(10%), inset: 0.3em, radius: 0.3em,
@@ -298,8 +361,15 @@
     }
 
     for s in lines {
+      // 连线与标记共用同一组坐标。阶梯线的拐点不属于采样点。
       let points = samples.zip(s.values).map(((x, y)) => (px(x), py(y)))
-      plot-at(0pt, 0pt, plot-path(points, mode, s.pen))
+      if s.pen != none { plot-at(0pt, 0pt, plot-path(points, mode, s.pen)) }
+      if s.marker != none {
+        let radius = s.size / 2
+        for (x, y) in points {
+          plot-at(x - radius, y - radius, s.marker)
+        }
+      }
     }
     frame.legend
   })
@@ -308,6 +378,7 @@
 /// 数据为数值数组、函数或以图例文字为键的字典。
 #let plot-des(
   samples, data, x: (:), y: (:), color: auto, style: auto,
+  marker: auto, marker-stroke: auto,
   legend: ":outside", size: auto, grid: true, mode: ":line",
 ) = {
   assert(legend in (
@@ -324,10 +395,10 @@
     message: "grid 须为布尔值、\":horizontal\" 或 \":vertical\"")
   assert(mode in (":line", ":step"), message: "mode 须为 \":line\" 或 \":step\"")
   assert(type(x) == dictionary and type(y) == dictionary, message: "x 和 y 须为坐标轴配置字典")
-  check-axis(samples, "采样点")
-  let lines = plot-lines(samples, data, color, style)
-  let x-axis = plot-axis(samples, horizontal: true, ..x)
-  let y-axis = plot-axis(lines.map(s => s.values).flatten(), ..y)
+  let lines = plot-lines(samples, data, color, style, marker, marker-stroke)
+  let has-markers = lines.any(s => s.marker != none)
+  let x-axis = plot-axis(samples, horizontal: true, has-markers: has-markers, ..x)
+  let y-axis = plot-axis(lines.map(s => s.values).flatten(), has-markers: has-markers, ..y)
   let position = if type(data) == dictionary { legend }
 
   // 先确定统一字号，再在相同的文字环境下测量刻度、标题与图例。

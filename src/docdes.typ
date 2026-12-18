@@ -78,6 +78,12 @@
   ))
 }
 
+/// 图与表按 kind 独立计数，标签直接绑定到原生 figure。
+#let diagram(description, body, kind: image) = figure(
+  kind: kind, caption: description,
+  block(width: 100%, align(left, body)),
+)
+
 /// A4 策划书。margin 接受 Typst page.margin 支持的长度或字典。
 #let docdes(
   title: none,
@@ -96,7 +102,13 @@
     font: ((name: font-en, covers: "latin-in-cjk"), font-zh),
   )
   set par(leading: 0.87em, spacing: 1em, justify: true)
-  set math.equation(numbering: "(1)", supplement: [式])
+  set math.equation(numbering: equation-number, supplement: supplement-label[式])
+  // 公式引用排为“式(3)”，图表引用保留前缀与数字之间的空格。
+  show ref: it => {
+    if it.element != none and it.element.func() == math.equation and it.supplement == auto {
+      text(spacing: 0pt, it)
+    } else { it }
+  }
   set page(
     paper: "a4", margin: margin, fill: glacier-gray, numbering: "1",
     header: running-head(date, font-date), header-ascent: 20%,
@@ -125,14 +137,18 @@
     if it.element.func() == heading { contents-row(it, font-page) } else { it }
   }
   show strong: set text(fill: ink, weight: 650)
-  // 仅将图表前缀和编号设为黑色，保留说明文字和自定义分隔符的样式。
+  set figure(numbering: two-digits, gap: 2mm)
+  set figure.caption(separator: h(2mm))
+  show figure.where(kind: image): set figure(supplement: supplement-label[图])
+  show figure.where(kind: table): set figure(supplement: supplement-label[表])
+  show figure: set block(above: 5mm, below: 4mm)
   show figure.caption: it => context {
     if it.supplement == none or it.numbering == none {
       it
     } else {
-      supplement-label[#it.supplement~#it.counter.display(it.numbering)]
-      it.separator
-      it.body
+      align(left, caption[
+        #text(weight: 600, fill: black)[#it.supplement~#it.counter.display(it.numbering)]#it.separator#it.body
+      ])
     }
   }
   set table(

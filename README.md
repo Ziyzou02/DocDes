@@ -15,21 +15,28 @@ typst compile manual.typ
 
 中文字体为霞鹜文楷轻便版（`LXGW WenKai Lite`），正文英文和数字使用 `Times New Roman`，页眉日期和页脚页码使用 `Segoe Script`。项目不附带字体文件。`font-zh`、`font-en`、`font-date` 和 `font-page` 分别指定四类字体，名称以 `typst fonts` 的输出为准。`typst compile --font-path ./fonts manual.typ` 支持从项目目录加载字体。
 
-## 添加示意图
+## 图表与公式编号
 
-`manual.typ` 采用一级标题区分组件类别，二级标题标识独立功能。目录根据章节标题自动生成。`diagram` 将图形、图号和图注置于同一内容块内。
+`diagram` 的两个位置参数依次为说明和图表内容。默认按图编号，`kind: table` 按表编号。图、表和公式分别按出现顺序自动计数，插入或移动内容后，编号和标签引用同步更新。图注、表注及正文引用中的“图”“表”“式”使用克莱因蓝，数字保留原色。
 
 ```typst
-= 基础图形
+#import "src/docdes.typ": docdes, diagram
+#show: docdes.with()
 
-== 矩形
-
-#diagram[01][带圆角的矩形][
+#diagram[带圆角的矩形][
   #rect(width: 40mm, height: 18mm, radius: 2mm)
-]
+] <fig:rectangle>
+
+#diagram(kind: table)[矩形尺寸][
+  #table(columns: 2, [宽度], [高度], [40 mm], [18 mm])
+] <tab:dimensions>
+
+$ A = w h $ <eq:area>
+
+@fig:rectangle 的尺寸见 @tab:dimensions，面积按 @eq:area 计算。
 ```
 
-`diagram` 的三个参数依次是图号、说明和图形内容。图号由调用方指定。
+标签紧跟在图表或块级公式之后。`formula` 组件的标签放在首个参数内，例如 `#formula([$ A = w h $ <eq:area>])`。直接排版的 `table-des` 不占用表号。
 
 DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 `":blue"`。节点 ID、字段名和图片路径保留原文。Typst 原生值 `auto`、`none`、`true` 和 `false` 无需引号或前缀。
 
@@ -52,8 +59,9 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
 | 15 | 式（1）公式与变量、公式参数 | `#let physical-formula-code` |
 | 16 | 式（2）与式（3）攻击力成长 | `<eq:attack-growth>`、`<eq:strength-growth>` |
+| 16 | 式（3）的公式实现 | `#let strength-path-code` |
 | 16 | 分段成长基准转置表 | `#let strength-bands` |
-| 16 | 图 09 成长数据与绘图调用 | `#let growth-data-code`、`#let growth-plot-code` |
+| 17 | 图 09 成长数据与绘图调用 | `#let growth-plot-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -137,7 +145,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 ### 曲线数据
 
-`plot-des(samples, data)` 的横坐标 `samples` 至少包含两个严格递增的数值。纵坐标 `data` 支持三种输入。
+`plot-des(samples, data)` 的横坐标 `samples` 为数值数组。纯散点图允许单个采样点、乱序或重复的横坐标。含连线的图至少需要两个严格递增的横坐标。纵坐标 `data` 支持三种输入。
 
 | 输入 | 处理方式 |
 | --- | --- |
@@ -145,7 +153,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 函数 | 按顺序对每个横坐标求值，例如 `#plot-des(range(1, 100), x => x * x)` |
 | 字典 | 每个键为图例文字，值为数组或函数。各曲线按键的插入顺序绘制 |
 
-单条曲线默认不显示图例。含一个键值对的字典可为单条曲线指定图例。以下调用在同一坐标系中绘制数组与函数。
+单条曲线默认不显示图例。含一个键值对的字典可为单条曲线指定图例。以下示例用带红色圆点的蓝色实线表示观测值，用琥珀橙虚线表示参考值。观测值只需传入一次。
 
 ```typst
 #import "src/formula.typ": plot-des
@@ -153,18 +161,20 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 #plot-des(
   (1, 2, 3, 4, 5),
   ("观测值": (1, 5, 8, 17, 24), "参考值": x => x * x),
-  x: (label: [序号], ticks: 1, minor: 0),
-  y: (label: [数值], ticks: 5),
+  x: (label: [序号], minor: 0),
+  y: (label: [数值],),
   color: (":klein-blue", ":amber"),
   style: (":-", ":dash"),
+  marker: (":circle", ":empty"),
+  marker-stroke: red + 6pt,
   legend: ":top-left",
   size: (100%, 60mm),
 )
 ```
 
-### 配色与线型
+### 配色、线型与散点
 
-`color` 和 `style` 默认均为 `auto`，分别按曲线顺序循环分配。单值统一应用于全部曲线，数组逐条对应，长度须与曲线数相同。`color` 接收 Typst 颜色和颜色预设，如 `rgb("#008577")`、`":black"`。图例与曲线共用同一配色和线型。下表按自动分配顺序列出等价的 `style` 写法。
+`color` 和 `style` 默认均为 `auto`，分别按曲线顺序循环分配。`color`、`style`、`marker` 和 `marker-stroke` 均可传入单值或数组。单值应用于全部数据组，数组按字典顺序逐组对应。`color` 接收 Typst 颜色和颜色预设，如 `rgb("#008577")`、`":black"`。图例沿用数据组的配色、线型与标记。下表按自动分配顺序列出等价的 `style` 写法。
 
 | 线型 | 符号 | 名称 |
 | --- | --- | --- |
@@ -173,7 +183,19 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 点划线 | `":-."` | `":dashdot"` |
 | 点线 | `":.."` | `":dots"` |
 
-`mode` 控制采样点的连接方式。默认值 `":line"` 连接相邻采样点，`":step"` 将当前值保持至下一采样点。
+`style: ":empty"` 关闭连线。`marker` 独立指定采样点形状。默认值 `auto` 和字符串 `":auto"` 均等同于 `":empty"`，即隐藏标记。
+
+`marker-stroke` 接收 Typst 的颜色与长度组合，如 `red + 6pt`。长度指定标记整体尺寸，空心图形的轮廓粗细随尺寸等比缩放。仅传入颜色时采用默认尺寸 `4.8pt`，仅传入长度时沿用数据组颜色。多组数据可分别设置，例如 `marker-stroke: (red + 6pt, blue + 9pt)`。
+
+| 显示效果 | 调用参数 |
+| --- | --- |
+| 实线与实心圆 | `style: ":-", marker: ":circle", marker-stroke: red + 6pt` |
+| 虚线与实心三角形 | `style: ":--", marker: ":tri", marker-stroke: 8pt` |
+| 空心五角星散点 | `style: ":empty", marker: ":star", marker-stroke: blue + 10pt` |
+| 空心方形散点 | `style: ":empty", marker: ":square", marker-stroke: 7pt` |
+| 仅实线 | `style: ":-", marker: ":empty"` |
+
+`":dots"` 表示沿路径等距排列的点线。`mode` 仅控制连线，默认值 `":line"` 连接相邻采样点，`":step"` 将当前值保持至下一采样点。标记始终位于原始采样点。
 
 ### 坐标轴与图例
 
@@ -186,13 +208,13 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | `ticks` | `auto` | 自动计算主刻度。正数指定刻度间隔，递增数组指定全部主刻度并限定显示范围 |
 | `minor` | `4` | 每个完整主刻度区间的次刻度数量。`0` 关闭次刻度，数组直接指定位置 |
 
-自动计算或指定间隔时，横轴保留首尾采样点，纵轴向外延伸至完整刻度。显式指定的主刻度数组须覆盖数据范围。主刻度长 1.6 mm，次刻度长 0.8 mm。
+连线图的横轴保留首尾采样点，纵轴向外延伸至完整刻度。含标记时，采用自动刻度的坐标轴会向外留白，避免标记与边框重合。显式指定的主刻度数组须覆盖数据范围。主刻度长 1.6 mm，次刻度长 0.8 mm。
 
 - `grid: true` 默认显示双向主刻度网格。`false` 关闭网格，`":horizontal"` 仅显示横线，`":vertical"` 仅显示竖线。
 - `legend` 默认取 `":outside"`，图例位于框外上方。`":outside-bottom"` 表示框外下方，`none` 隐藏图例。图内位置包括 `":top-left"`、`":top-right"`、`":bottom-left"` 和 `":bottom-right"`。图内图例排成一列，图外图例排成一行，空间不足时整组等比缩小。
 - `size: (宽度, 高度)` 指定坐标框尺寸，轴标题、刻度数字和图外图例另占空间。宽度接受长度或可用宽度的百分比，高度接受长度。`auto` 对应 `(100%, 70mm)`。
 
-正文第 16 页图 09 下方分两栏展示源码。左栏 `growth-data` 定义等级序列 `levels` 和四条力量成长轨迹 `growth`，右栏 `growth-plot` 导入并调用 `plot-des`。左栏引用的 `strength-path` 位于 [manual.typ](manual.typ) 的 `growth-data` 区段之前，与分段表共用 `strength-bands` 的八段参数。
+正文第 16 页“递推公式”对应 [manual.typ](manual.typ) 的 `strength-path` 区段。力量成长函数与分段表共用 `strength-bands` 的八段参数。第 17 页“曲线绘制”对应 `growth-plot` 区段。`plot-des` 按 `growth` 字典的条目顺序为四条曲线分别指定颜色与线型。图 09 中，种子 17、42、99 和 123 依次对应蓝色实线、红色虚线、青绿色点划线和紫色点线。
 
 样例中 Tifa 的初始力量为 11。`strength-path` 采用 Park–Miller 伪随机数生成器，按式（3）逐级模拟至 99 级。种子仅用于复现手册样例。
 

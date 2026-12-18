@@ -56,5 +56,7 @@
 #let two-digits(n) = if n < 10 { "0" + str(n) } else { str(n) }
 
 #let caption(body) = text(9pt, fill: muted, body)
-#let supplement-label(body) = text(fill: black, body)
+#let supplement-label(body) = text(fill: klein-blue, body)
+// 函数形式使公式引用保留括号。
+#let equation-number(n) = [(#n)]
 #let eyebrow(body) = text(9pt, weight: "semibold", tracking: 0.12em, fill: klein-blue, body)

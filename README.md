@@ -163,7 +163,7 @@ typst compile manual.typ
 | 封面强调色 | 上方题签为 17 pt，下方英文副标题为 30 pt，均使用橙黄色 `#D98200`（`cover-accent`），与主标题左对齐。封面页脚短线使用深钴蓝 `#1338CE`（`cover-frame`）。 |
 | 日期 | 右上角默认显示编译日期。定稿时可在 `docdes.with` 中传入 `date: datetime(year: 2026, month: 12, day: 17)`。 |
 | 字体 | `font-zh` 和 `font-en` 独立设置。英文使用 Typst 的 `latin-in-cjk` 字符覆盖规则，中文标点随中文字体。 |
-| 封面 | `docdes.with` 中的 `title` 写入 PDF 元数据，`cover` 的首个参数显示在封面。插图可通过 `artwork: image("assets/river.svg", width: 100%)` 传入。 |
+| 封面 | `docdes.with` 中的 `title` 写入 PDF 元数据，`cover` 的首个参数显示在封面。需要插图时，用 `artwork` 参数传入自己的图片。 |
 | 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。整行可点击，长目录自动续页。用 `#contents(depth: 1)` 仅显示章标题。 |
 | 正文一级标题 | 章号使用 32 pt 的红色 Impact，章名使用 25 pt 的深蓝色正文标题字体。目录与正文共用 `src/docdes.typ` 中 `chapter-row` 的章号字体和颜色，正文单独设置 `number-size`。 |
 | 页脚与脚注 | 封面和目录隐藏页码，不计入总页数。正文从 01 开始，右下角显示正文当前页和总页数，目录条目使用相同的正文页码。正文用 `#footnote[说明]`，注释自动排在当页左下短线下方。无脚注时保留短线。 |
@@ -181,12 +181,12 @@ DocDes/
 │   └── theme.typ          色板与通用文字样式
 ├── assets/
 │   ├── docdes.svg         圆体渐变字标
-│   ├── map/               2D 地图示例的透明 SVG 图标
-│   └── …                  独立示例的插画素材
-└── examples/              独立示例与绘图源码
+│   └── map/               2D 地图示例的透明 SVG 图标
+└── examples/
+    └── game-figures.typ   游戏策划插图示例
 ```
 
-编译手册需要 `src/`、`assets/docdes.svg` 和 `assets/map/`。在根目录运行 `typst compile --root . examples/river.typ build/river.pdf` 可单独编译《听见河岸》。
+编译手册需要 `src/`、`assets/docdes.svg` 和 `assets/map/`。手册中的示例直接写在 [manual.typ](manual.typ) 里。额外的游戏策划插图可参考 [game-figures.typ](examples/game-figures.typ)。
 
 ## Typst 官方文档
 

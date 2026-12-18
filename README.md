@@ -68,6 +68,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
 | 22 | 图 12 等级与力量分布 | `#let strength-density-code` |
 | 23 | 力量分布递推、CSV 导入与概率查询 | `#let strength-probability-code` |
+| 24 | 图 13 全等级概率分布带 | `#let strength-band-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -303,11 +304,11 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 ### 密度图
 
-`density-des(xs, ys, weight)` 按列计算离散分布。横纵坐标为递增的数值数组，`weight(x, y)` 返回非负权重。每个方格的百分比为该格权重除以当前列的权重总和。每列至少有一个正权重。若纵轴仅选取部分取值，组件会在所选范围内重新归一化。
+`density-des(xs, ys, weight)` 按列显示离散概率分布。横纵坐标为递增的数值数组，`weight(x, y)` 返回非负权重。每格的概率等于该格权重除以所在列的总权重。每列至少有一个正权重。若纵轴仅选取部分取值，组件会在所选范围内重新归一化。
 
 正文第 22 页的图 12 沿用图 09 的初始力量和式（3）的升级规则。假设各级随机整数独立且均匀分布于 1 至 8，`compute-strength` 从 1 级开始递推，合并每次升级后力量相同的结果。图中展示 89 至 99 级的全部可能力量值。每列总概率为 100%，显示值经四舍五入后可能略有偏差。
 
-第 23 页展示递推、导入与查询源码。手册和全等级图均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96，单元格存储 0 至 1 的概率。每行对应图中的一列，行和为 1。`strength-probability(2, 12)` 返回 `0.375`，图中显示为 37.5%。
+第 23 页展示概率递推、CSV 导入和查询的源码。手册和独立示例均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96。每行记录一个等级的概率分布，概率之和为 1。绘图时，每个等级对应一列。`strength-probability(2, 12)` 返回 `0.375`，即 2 级时力量为 12 的概率为 37.5%。
 
 常规编译仅需 Typst。升级规则变化后，[导出脚本](tools/export_strength.py) 通过 `typst eval` 调用手册中的递推函数，使用 Python 3 标准库写入 CSV。`--check` 仅校验已有文件。
 
@@ -326,9 +327,14 @@ python tools/export_strength.py --check
 )
 ```
 
-`x` 和 `y` 指定轴标题，`cell` 指定方格边长。[全等级示例](examples/strength-density.typ) 可导出 1 至 99 级的整幅图或每页 11 个等级的 A4 分页图。
+`x` 和 `y` 指定轴标题，`cell` 指定方格边长。
+
+第 24 页的图 13 将同一份 CSV 中的概率换算为百分数，再由 `heatmap-des` 按图 12 的 `density-colors` 色带绘制。`strength-values(levels)` 根据所选等级的非零概率确定力量范围。全图覆盖 1 至 99 级，共 99 列、86 行，方格边长为 1.2 mm。图 12 对应右上角的 11 × 11 个方格。
+
+[全等级示例](examples/strength-density.typ) 支持导出概率分布带（`band`）、含逐格百分比的整幅图（默认）或每页 11 个等级的 A4 分页图（`a4`）。
 
 ```sh
+typst compile --root . --input format=band --ppi 160 examples/strength-density.typ build/strength-band.png
 typst compile --root . examples/strength-density.typ build/strength-density.pdf
 typst compile --root . --input format=a4 examples/strength-density.typ build/strength-density-a4.pdf
 ```

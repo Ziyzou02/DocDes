@@ -90,7 +90,7 @@
 #let hunt-loop-code = example-code("hunt-loop", size: auto)
 #diagram[狩猎与武器成长的循环关系。#footnote[本图的玩法循环参考樱井政博的视频讲解。]][
   // region hunt-loop
-  #import "src/flowchart.typ": game-loop, node, branch, edge
+  #import "src/flowchart.typ": game-loop, node, branch
 
   #game-loop(
     node("quest", [承接任务]),
@@ -116,7 +116,7 @@
 #pagebreak(weak: true)
 == 环形布局与分支
 
-`game-loop` 按声明顺序沿顺时针方向排列节点。首个节点位于正上方，末尾节点自动连接至起点。
+`game-loop` 从正上方开始，按声明顺序顺时针排列节点，并将末尾节点连接至起点。
 
 #show raw: set text(font: ("DejaVu Sans Mono", "LXGW WenKai Lite"), size: 9.5pt)
 #show raw.where(block: true): it => block(
@@ -126,7 +126,7 @@
 
 #hunt-loop-code
 
-`branch` 定义主循环之外的条件分支。@fig:hunt-loop 中，该分支从“获取素材”返回“承接任务”。主循环的顺序由 `node` 的声明顺序决定。
+`branch` 定义主循环之外的条件分支。@fig:hunt-loop 中，素材不足时，流程从“获取素材”返回“承接任务”。
 
 == 节点与连线
 
@@ -168,7 +168,7 @@
   syntax-guide((31mm, 1fr, 45mm), (11mm, nodes), (9mm, arrows), (9mm, dashed-lines))
 }
 
-`fill` 和 `stroke` 分别设置节点的填充色和边框色。`edge` 的 `label` 参数指定连线中间的文字，如 `label: [完成]`。`color` 同时设置连线、箭头和文字的颜色。
+`fill` 和 `stroke` 分别设置节点的填充色和边框色。`edge` 的 `label` 参数指定连线中点的标签，如 `label: [完成]`。`color` 同时设置连线、箭头和标签的颜色。
 
 #pagebreak(weak: true)
 == 状态转换图
@@ -226,10 +226,10 @@
 
 #eyebrow[样例  /  灭尽龙  /  近身行动]
 
-条件分支表示不同状态下的执行路径。@fig:attack-branch 以怒态和目标距离为判断条件。各路径在“收招”节点汇合，再返回“战斗常态”。
+条件分支根据判断结果确定执行路径。@fig:attack-branch 根据灭尽龙是否发怒及其与目标的距离选择动作。各路径在“收招”节点汇合，再返回“战斗常态”。
 
 #let nergigante-ai-code = example-code("nergigante-ai", size: 8.5pt, leading: 0.35em)
-#diagram[近身动作选择样例。蓝色表示普通状态，红色表示发怒状态。][
+#diagram[灭尽龙的近身动作选择。蓝色表示普通状态，红色表示发怒状态。][
   // region nergigante-ai
   #import "src/flowchart.typ": flowchart, node, edge, branch
   #import "src/theme.typ": chapter-red, muted
@@ -335,7 +335,7 @@
 
 === 子节点列表
 
-`..` 将数组元素依次传入节点。`steps` 包含近身攻击的四个步骤，`branches` 包含战斗决策的四个分支。下列代码定义主树，正文中的 `#combat-tree` 显示 @fig:combat-tree。
+`..` 将数组展开为子节点列表。`steps` 包含近身攻击的四个步骤，`branches` 包含战斗决策的四个分支。`#combat-tree` 在正文中插入 @fig:combat-tree。
 
 #combat-tree-code
 
@@ -414,10 +414,10 @@
 #pagebreak(weak: true)
 == 字符映射与图层叠加
 
-`map2d` 的第一个参数定义字符与图像或颜色的映射，第二个参数定义网格布局。替换映射中的图片或颜色不改变单元格位置。
+`map2d` 的第一个参数将字符映射为图像或颜色，第二个参数指定网格布局。替换图像或颜色时，单元格位置保持不变。
 
 #let map-layers-code = example-code("map-layers", size: auto)
-#diagram[上排依次为透明、红色、蓝色和淡米黄，下排在相同底色上叠加同一张山地图标。][
+#diagram[上排依次为透明、红色、蓝色和淡米黄色。下排在对应底色上叠加同一山地图标。][
   // region map-layers
   #import "src/map-2d.typ": map2d
 
@@ -440,9 +440,9 @@
 
 === 底色与透明区域
 
-@fig:map-layers 第一列的 `.` 表示透明单元格，`M` 仅显示图片。其余三列分别展示纯色填充和图片叠加效果。图片的透明区域显示下层底色。
+@fig:map-layers 第一列的 `.` 表示透明单元格，`M` 仅显示图像。其余三列展示图像与底色的叠加效果。图像的透明区域透出底色。
 
-纯色支持颜色值 `red` 和预设名称 `":red"`。图片叠加预设底色时，`+` 右侧使用带引号的色名。二元组 `(图片, 底色)` 支持自定义颜色。
+纯色填充可使用颜色值 `red` 或预设名称 `":red"`。图像叠加预设底色时，`+` 右侧使用带引号的预设名称。二元组 `(图像, 底色)` 支持自定义颜色。
 
 #pagebreak(weak: true)
 == 独立图层
@@ -569,7 +569,7 @@
 
 === 表头与数据行
 
-`#table-des(表头, 数据行)` 按表头顺序排列各行的字段，每行的字段数须与表头一致。@tab:facility-table 的 `facilities` 包含五条记录，耐久列的数字和文本统一加粗、居中。
+`#table-des(表头, 数据行)` 按表头顺序排列字段。每行的字段数须与表头一致。@tab:facility-table 的 `facilities` 包含五条记录，耐久列的数字和文本均加粗并居中。
 
 #facility-table-code
 
@@ -672,7 +672,7 @@
 #pagebreak(weak: true)
 == 导入 CSV
 
-`table-des` 接收 `csv(...)` 返回的二维数组。首行定义列名，其余各行对应数据记录。组件按列名筛选和排序，并按 `fields` 指定的顺序排版。
+`table-des` 接收 `csv(...)` 返回的二维数组。首行为列名，其余每行对应一条记录。组件按指定字段筛选和排序，输出列的顺序由 `fields` 决定。
 
 #eyebrow[样例  /  《陷阵之志》  /  特殊单位]
 
@@ -706,7 +706,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 === 记录筛选与列选择
 
-样例文件包含 17 条记录。`filter` 选取“展示”值为 1 的记录，`sort-by` 按 HP 升序排列，`limit` 限制输出数量。`fields` 列出正文所需的四个字段。
+样例文件包含 17 条记录。`filter` 选取“展示”字段值为 1 的记录，`sort-by` 按 HP 升序排列，`limit` 限制输出行数。`fields` 指定输出的四个字段。
 
 #csv-table-code
 
@@ -747,7 +747,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 === 图形与间距
 
-`shape` 接收 `":rect"`、`":circle"`、`":star"`、`":tetrahedron"`、绘制函数或 `image(...)`。图片保留原色，未填充位置默认留空，`empty-shape` 可指定另一张图片。`size` 指定矩形高度或图形最大边长，默认 2.2 mm。`gap` 指定间距，默认 0.8 mm。
+`shape` 接收 `":rect"`、`":circle"`、`":star"`、`":tetrahedron"`、绘制函数或 `image(...)`。图像保留原色。未填充位置默认留空，`empty-shape` 可为其指定另一幅图像。`size` 指定矩形高度或图形最大边长，默认 2.2 mm。`gap` 指定间距，默认 0.8 mm。
 
 === 颜色与标签
 
@@ -812,7 +812,7 @@ $ <eq:physical-damage>],
 
 #eyebrow[《最终幻想 VII》 / Tifa]#footnote[样例仅计入自然成长与武器攻击力加成。]
 
-等级 $L$ 时，攻击力 $A_L$ 等于力量 $S_L$ 与武器攻击力加成 $W_L$ 之和。
+角色在 $L$ 级时的攻击力 $A_L$ 等于力量 $S_L$ 与武器攻击力加成 $W_L$ 之和。
 
 $
   A_L = S_L + W_L, quad S_1 = 11
@@ -879,7 +879,7 @@ $ <eq:strength-growth>
 
 == 曲线绘制
 
-`plot-des(samples, data)` 接收横坐标序列与纵坐标数组、函数或数据字典。字典的键用作图例文字。`color` 和 `style` 数组按数据组顺序指定颜色与线型。
+`plot-des(samples, data)` 的 `samples` 指定横坐标序列，`data` 接收纵坐标数组、函数或字典。字典的键用作图例文字。`color` 和 `style` 数组按数据组顺序指定颜色与线型。
 
 #let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.36em)
 // region growth-plot
@@ -927,7 +927,7 @@ $ <eq:strength-growth>
 
 `marker` 指定采样点的形状。各形状默认空心，名称末尾加 `-fill` 表示实心。默认值 `auto` 与 `":auto"`、`":empty"` 均隐藏标记。`style: ":empty"` 关闭连线，保留标记。
 
-#let marker-plot-code = example-code("marker-plot", size: 9pt, leading: 0.42em)
+#let marker-plot-code = example-code("marker-plot", leading: 0.42em)
 #diagram[圆形、三角形与五角星分别配合实线、虚线和点线，方形仅标示采样点。][
   #align(center, block(width: 153mm)[
     // region marker-plot
@@ -983,7 +983,7 @@ $ <eq:strength-growth>
 
 === 基础伤害
 
-@eq:physical-damage 中的玩家侧的基础伤害 $B$ 由攻击力 $A$ 和等级 $L$ 决定。
+@eq:physical-damage 中，角色的攻击力 $A$ 和等级 $L$ 决定基础伤害 $B$。
 
 $
   B(A,L) = A + floor((A + L) / 2^5) floor((A L) / 2^5)
@@ -1060,7 +1060,7 @@ $ <eq:base-damage>
 
 === 温度图参数
 
-`heatmap-des(xs, ys, f)` 在横纵闭区间 `xs`、`ys` 内等距采样，以颜色表示 `f(x, y)` 的值。
+`heatmap-des(xs, ys, f)` 分别在横轴区间 `xs` 和纵轴区间 `ys` 上等距采样。采样包含区间端点，颜色表示 `f(x, y)` 的值。
 
 #let heatmap-parameters = {
   import "src/formula.typ": heat-scale, heat-palette, heat-row, heat-image
@@ -1135,17 +1135,18 @@ $ <eq:base-damage>
 
 == 密度图
 
-@fig:growth-plot 展示了四条力量成长轨迹。下图沿用 @eq:strength-growth，假设各级的 $U_L$ 独立且均匀取自 $\{1, dots, 8\}$，从 1 级的 11 点力量开始逐级计算概率。
+`density-des` 按列显示离散概率分布。样例沿用 @fig:growth-plot 的初始力量和 @eq:strength-growth 的升级规则，假设各级的 $U_L$ 相互独立，且均匀分布于 $\{1, dots, 8\}$。
 
-#let strength-probability-code = example-code("strength-probability", size: 9pt, leading: 0.4em)
+#let strength-probability-code = example-code("strength-probability", leading: 0.4em)
 // region strength-probability
 #let compute-strength() = {
   let distributions = (("11": 1.0),)
   for G in strength-targets {
     let next = (:)
     for (s, p) in distributions.last() {
+      let S = int(s)
       for u in range(1, 9) {
-        let key = str(strength-step(int(s), G, u))
+        let key = str(strength-step(S, G, u))
         next.insert(key, next.at(key, default: 0) + p / 8)
       }
     }
@@ -1174,8 +1175,8 @@ $ <eq:base-damage>
 }
 // endregion strength-probability
 
-#let strength-density-code = example-code("strength-density", size: 9pt, leading: 0.42em)
-#diagram[Tifa 在 89 至 99 级的力量分布。每列对应一个等级，颜色越深，取得该力量值的概率越高。][
+#let strength-density-code = example-code("strength-density", leading: 0.42em)
+#diagram[Tifa 在 89 至 99 级的力量分布。每列对应一个等级，每行对应一个力量值。颜色越深，概率越高。][
   // region strength-density
   #import "src/formula.typ": density-des
   #density-des(
@@ -1187,7 +1188,7 @@ $ <eq:base-damage>
 
 === 调用语法
 
-`density-des` 按列归一化。每列概率之和为 100%，格内数值按百分比保留至多一位小数。`<0.1%` 表示非零概率，`0%` 表示该等级下无法取得该力量值。
+`density-des` 将每格的权重除以所在列的总权重，得到该格的概率。百分比最多保留一位小数。`<0.1%` 表示概率大于 0 且低于 0.1%，`0%` 表示该取值不可能出现。
 
 #strength-density-code
 
@@ -1195,24 +1196,24 @@ $ <eq:base-damage>
 
 === 概率递推
 
-`strength.csv` 首列为等级，其余列按力量值排列。每行存储一个等级的概率分布，对应 @fig:strength-density 中的一列。
+`data/strength.csv` 的首列为等级，其余 86 列记录力量值 11 至 96 的概率。
 
-第 1 级的力量固定为 11，概率为 1。此后，每个力量值的概率 $p$ 均分给 8 个等可能的随机整数，每条路径分得 $p/8$。若多条路径到达相同的力量值，其概率相加。
+1 级时，力量固定为 11。每次升级时，当前力量值的概率 $p$ 由 8 条等可能的路径均分，每条路径分得 $p/8$。到达同一力量值的路径概率相加。
 
 === 计算、导入与查询
 
-导出脚本调用 `compute-strength`，沿用 @fig:growth-plot 的升级规则。常规编译直接读取 CSV。
+导出脚本调用 `compute-strength` 生成各级的概率分布。手册编译时直接读取 CSV。
 
 #strength-probability-code
 
-`strength-probability(L, S)` 在下标 `L - 1` 处按力量值 $S$ 查询概率。未记录的取值返回 0。
+`strength-probability(L, S)` 查询 $L$ 级时力量为 $S$ 的概率。未记录的力量值返回 0。
 
 === 单次升级
 
 升至 2 级时，$G(2) = 12$。将 $S_1 = 11$ 代入 @eq:strength-growth，得到 $S_2 = 11 + floor(U_2 / 3)$。
 
+#import "src/formula.typ": density-percent
 #{
-  import "src/formula.typ": density-percent
   let rolls = range(1, 9)
   let scores = rolls.map(u => strength-step(11, strength-targets.first(), u))
   let groups = scores.dedup()
@@ -1234,3 +1235,40 @@ $ <eq:base-damage>
 }
 
 当 $U_2 in \{3, 4, 5\}$ 时，力量为 12。因此 `strength-probability(2, 12)` 返回 `0.375`。
+
+#pagebreak(weak: true)
+
+=== 概率分布带
+
+`heatmap-des` 以颜色表示各采样点的概率。相邻方格紧密排列，形成分布带。
+
+#let strength-band-code = example-code("strength-band", size: 8.5pt, leading: 0.36em)
+// region strength-band
+#import "src/formula.typ": heatmap-des, density-colors
+#let strength-values(levels) = {
+  let rows = levels.map(L => strength-distributions.at(L - 1))
+  let scores = rows.map(row => row.keys()).flatten().map(int)
+  range(calc.min(..scores), calc.max(..scores) + 1)
+}
+
+#let strength-band = {
+  let scores = strength-values(levels)
+  let bounds(values) = (values.first(), values.last())
+  let cell = 1.2mm
+  heatmap-des(
+    bounds(levels), bounds(scores), (L, S) => 100 * strength-probability(L, S),
+    x: (label: [等级 $L$], ticks: 10),
+    y: (label: [力量 $S$], ticks: 10),
+    size: (levels.len() * cell, scores.len() * cell), color: density-colors,
+    colorbar: (label: [概率（%）], range: (0, 100), ticks: 10),
+  )
+}
+// endregion strength-band
+
+#diagram[Tifa 在 1 至 99 级的力量分布。每列对应一个等级，色带的纵向宽度反映力量的分散程度。][#strength-band] <fig:strength-band>
+
+@fig:strength-density 对应右上角的 $11 times 11$ 个方格。99 级时，力量为 94 的概率最高，约为 #density-percent(strength-probability(99, 94))。
+
+`levels` 沿用 @fig:growth-plot 的等级序列。`strength-values` 根据 CSV 中的非零概率确定力量范围。图中共有 99 列、86 行，方格边长 `cell` 为 1.2 mm。
+
+#strength-band-code

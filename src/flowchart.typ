@@ -1,4 +1,4 @@
-#import "theme.typ": ink, klein-blue, muted
+#import "theme.typ": ink, klein-blue, muted, preset-name, preset-color
 
 // 节点只用圆角矩形。色彩表示它在玩法循环中的作用。
 #let styles = (
@@ -7,18 +7,20 @@
   goal: (fill: rgb("#dbe5ff"), stroke: klein-blue, color: ink),
 )
 
-#let node(id, body, kind: "action", pos: auto, fill: auto, stroke: auto) = {
+#let node(id, body, kind: ":action", pos: auto, fill: auto, stroke: auto) = {
+  kind = preset-name(kind)
   assert(type(id) == str and id != "", message: "节点 ID 须为非空字符串")
   assert(kind in styles, message: "未知节点类型 " + repr(kind))
   let style = styles.at(kind)
   (id: id, body: body, pos: pos, color: style.color,
-    fill: if fill == auto { style.fill } else { fill },
-    stroke: if stroke == auto { style.stroke } else { stroke })
+    fill: if fill == auto { style.fill } else { preset-color(fill) },
+    stroke: if stroke == auto { style.stroke } else { preset-color(stroke) })
 }
 
-#let edge(from, to, label: none, arrow: "end", dashed: false, color: klein-blue) = {
+#let edge(from, to, label: none, arrow: ":end", dashed: false, color: klein-blue) = {
+  arrow = preset-name(arrow)
   assert(arrow in ("end", "start", "both", "none"), message: "未知箭头类型 " + repr(arrow))
-  (from: from, to: to, label: label, arrow: arrow, dashed: dashed, color: color)
+  (from: from, to: to, label: label, arrow: arrow, dashed: dashed, color: preset-color(color))
 }
 
 #let branch(from, to, condition, color: muted) = edge(

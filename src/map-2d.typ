@@ -1,20 +1,7 @@
-#import "theme.typ": ink, klein-blue
-
-// 只解析白名单中的颜色名。原生颜色、渐变与 none 可以直接传入。
-#let swatches = (
-  red: red, blue: blue, green: green, yellow: yellow, orange: orange,
-  purple: purple, pink: rgb("#ffc0cb"), gray: gray, black: black, white: white,
-  aqua: aqua, teal: teal, lime: lime, navy: navy, olive: olive, maroon: maroon,
-  silver: silver, fuchsia: fuchsia, transparent: none,
-)
+#import "theme.typ": ink, klein-blue, preset-color, preset-name
 
 #let paint(value) = {
-  if type(value) == str {
-    let name = value.trim(":", at: start, repeat: false)
-    assert(value.starts-with(":") and name in swatches,
-      message: "未知色名 " + repr(value) + "，请使用 \":red\" 等预设或 rgb(...)")
-    return swatches.at(name)
-  }
+  value = preset-color(value)
   assert(value == none or type(value) in (color, gradient),
     message: "底色须为颜色、渐变、预设色名或 none")
   value
@@ -130,8 +117,9 @@
 /// overlay 与底图共用映射字典，尺寸必须相同。上层的点号始终留空。
 #let map2d(
   tiles, rows, overlay: none, cell-size: 18mm, axes: true, legend: false,
-  fit: "contain", stroke: 0.6pt + rgb("#859d9a"),
+  fit: ":contain", stroke: 0.6pt + rgb("#859d9a"),
 ) = {
+  fit = preset-name(fit)
   assert(type(tiles) == dictionary, message: "第一个参数应为字符到地块的字典")
   assert(type(legend) in (bool, dictionary), message: "legend 应为布尔值或图例名称字典")
   assert(cell-size > 0pt, message: "格子边长须为正值")

@@ -12,6 +12,25 @@
 #let chapter-red = rgb("#d51c12")
 #let rule = rgb("#c8d9dd")
 #let mist = rgb("#edf6f5")
+
+// 仅在组件的预设参数上解析前缀，文件路径、节点 ID 和数据字段保持原样。
+#let preset-name(value) = value.trim(":", at: start, repeat: false)
+#let swatches = (
+  red: red, blue: blue, green: green, yellow: yellow, orange: orange,
+  purple: purple, pink: rgb("#ffc0cb"), gray: gray, black: black, white: white,
+  aqua: aqua, teal: teal, lime: lime, navy: navy, olive: olive, maroon: maroon,
+  silver: silver, fuchsia: fuchsia, transparent: none,
+  amber: amber, klein-blue: klein-blue, accent: accent, rule: rule, chapter-red: chapter-red,
+)
+
+#let preset-color(value) = {
+  if type(value) != str { return value }
+  let name = preset-name(value)
+  assert(value.starts-with(":") and name in swatches,
+    message: "未知色名 " + repr(value) + "，请使用 \":red\" 等预设或 rgb(...)")
+  swatches.at(name)
+}
+
 #let contents-gradient = gradient.linear(
   luma(218), luma(112), luma(218), relative: "self",
 )

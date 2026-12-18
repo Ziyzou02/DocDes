@@ -24,30 +24,43 @@
 #let file-lines(path) = read(path).replace("\r\n", "\n").split("\n")
 #let source-lines = file-lines("manual.typ")
 
-// 提取正文中已执行的示例，保留代码内部的相对缩进。
-#let show-source(name) = {
-  let start = source-lines.position(line => line.trim() == "// region " + name)
-  let end = source-lines.position(line => line.trim() == "// endregion " + name)
+// 一次索引所有区段标记，避免每个代码块重复扫描整个手册。
+#let source-markers = {
+  let markers = (:)
+  for (index, line) in source-lines.enumerate() {
+    let key = line.trim()
+    if key.starts-with("// region ") or key.starts-with("// endregion ") {
+      if key not in markers { markers.insert(key, index) }
+    }
+  }
+  markers
+}
+
+#let example-source(name) = {
+  let start = source-markers.at("// region " + name, default: none)
+  let end = source-markers.at("// endregion " + name, default: none)
   assert(start != none and end != none and start < end, message: "找不到完整的示例区段 " + name)
   let indent = source-lines.at(start).position("//")
   let lines = source-lines.slice(start + 1, end)
-  let snippet = lines.map(line => line.slice(calc.min(indent, line.len()))).join("\n")
-  raw(snippet.trim(), lang: "typ", block: true)
+  lines.map(line => line.slice(calc.min(indent, line.len()))).join("\n").trim()
 }
 
-// 图表与代码同页时，只调整代码块的字号和行距。
-#let compact-source(name, size: 9pt, leading: 0.48em) = {
+// 编辑示例时在 #xxx-code 上使用“转到定义”，或搜索 #let xxx-code。
+// 定义下方的 // region xxx 至 // endregion xxx 同时生成图表和代码展示。
+#let example-code(name, size: 9pt, leading: 0.48em) = {
+  let code = raw(example-source(name), lang: "typ", block: true)
+  if size == auto { return code }
   show raw.where(block: true): set text(size: size)
   show raw.where(block: true): set par(leading: leading)
-  show-source(name)
+  code
 }
 
 // 每组指定行高及条目。分隔线与行数随条目自动调整。
-#let syntax-guide(columns, ..groups) = {
+#let syntax-guide(columns, first-heading: [图示], ..groups) = {
   set text(size: 10.5pt)
   set par(justify: false, leading: 0.45em)
   let heights = (7mm,)
-  let cells = (eyebrow[图示], eyebrow[调用语法], eyebrow[说明])
+  let cells = (eyebrow(first-heading), eyebrow[调用语法], eyebrow[说明])
   for (height, entries) in groups.pos() {
     cells.push(grid.hline(stroke: 0.6pt + rule))
     for (preview, code, note) in entries {
@@ -82,6 +95,7 @@
 循环流程以闭合路径表示重复执行的活动。图 01 的主路径连接六个环节，虚线分支表示素材不足时的返回路径。
 
 #v(3mm)
+#let hunt-loop-code = example-code("hunt-loop", size: auto)
 #diagram[01][狩猎与武器成长的循环关系。#footnote[本图的玩法循环参考樱井政博的视频讲解。]][
   // region hunt-loop
   #import "src/flowchart.typ": game-loop, node, branch, edge
@@ -90,9 +104,9 @@
     node("quest", [承接任务]),
     node("prep",  [配装补给]),
     node("hunt",  [狩猎怪物]),
-    node("loot",  [获取素材], kind: "reward"),
-    node("forge", [强化武器], kind: "reward"),
-    node("goal",  [选定新目标], kind: "goal"),
+    node("loot",  [获取素材], kind: ":reward"),
+    node("forge", [强化武器], kind: ":reward"),
+    node("goal",  [选定新目标], kind: ":goal"),
     branch("loot", "quest", [素材不足，再次狩猎]),
   )
   // endregion hunt-loop
@@ -118,7 +132,7 @@
   above: 5mm, below: 5mm, it,
 )
 
-#show-source("hunt-loop")
+#hunt-loop-code
 
 `branch` 定义主循环之外的条件分支。图 01 中，该分支从“获取素材”返回“承接任务”。主循环的顺序由 `node` 的声明顺序决定。
 
@@ -137,18 +151,18 @@
     connect(e, t => (29mm * t, 4mm), t => (29mm, 0mm), (0mm, 0mm))
   })
   let nodes = (
-    ("a", "行动", "action", [默认类型，可省略 `kind`]),
-    ("b", "奖励", "reward", [淡米黄底，金色边框]),
-    ("c", "目标", "goal", [浅蓝底，蓝色边框]),
+    ("a", "行动", ":action", [默认类型，可省略 `kind`]),
+    ("b", "奖励", ":reward", [淡米黄底，金色边框]),
+    ("c", "目标", ":goal", [浅蓝底，蓝色边框]),
   ).map(((id, label, kind, note)) => (
     node-sample(id, label, kind),
     "node(" + repr(id) + ", [" + label + "], kind: " + repr(kind) + ")", note,
   ))
   let arrows = (
-    ("end", [箭头指向终点（默认）]),
-    ("start", [箭头指向起点]),
-    ("both", [两端均带箭头]),
-    ("none", [两端均无箭头]),
+    (":end", [箭头指向终点（默认）]),
+    (":start", [箭头指向起点]),
+    (":both", [两端均带箭头]),
+    (":none", [两端均无箭头]),
   ).map(((arrow, note)) => (
     line-sample(edge("a", "b", arrow: arrow)),
     "edge(\"a\", \"b\", arrow: " + repr(arrow) + ")", note,
@@ -181,12 +195,12 @@
   #flowchart(
     box-size: (33mm, 14mm), font-size: 11.5pt,
     node("ready", [战斗常态], pos: (0mm, 0mm)),
-    node("white", [白刺], pos: (0mm, 104mm), kind: "goal"),
+    node("white", [白刺], pos: (0mm, 104mm), kind: ":goal"),
     node("black", [黑刺], pos: (63mm, 104mm), fill: rgb("#d0dae3")),
 
     node("break", [白刺破碎], pos: (-63mm, 104mm)),
-    node("down",  [倒地硬直], pos: (-63mm, 52mm), kind: "reward"),
-    node("rise",  [起身恢复], pos: (-63mm, 0mm), kind: "reward"),
+    node("down",  [倒地硬直], pos: (-63mm, 52mm), kind: ":reward"),
+    node("rise",  [起身恢复], pos: (-63mm, 0mm), kind: ":reward"),
     node("roar",  [咆哮起飞], pos: (63mm, 52mm), stroke: chapter-red),
     node("dive",  [俯冲砸地], pos: (63mm, 0mm), stroke: chapter-red, fill: rgb("#ffded6")),
 
@@ -222,6 +236,7 @@
 
 条件分支表示不同状态下的执行路径。图 03 以怒态和目标距离为判断条件。各路径在“收招”节点汇合，再返回“战斗常态”。
 
+#let nergigante-ai-code = example-code("nergigante-ai", size: 8.5pt, leading: 0.35em)
 #diagram[03][近身动作选择样例。蓝色表示普通状态，红色表示发怒状态。][
   // region nergigante-ai
   #import "src/flowchart.typ": flowchart, node, edge, branch
@@ -230,7 +245,7 @@
   #flowchart(
     box-size: (34mm, 14mm), font-size: 11.5pt,
     node("ready", [战斗常态], pos: (0mm, 0mm)),
-    node("calm",  [前爪拍击], pos: (-62mm, 30mm), kind: "goal"),
+    node("calm",  [前爪拍击], pos: (-62mm, 30mm), kind: ":goal"),
     node("turn",  [调整朝向], pos: (-62mm, 76mm)),
     node("rage",  [前爪拍击], pos: (62mm, 30mm), stroke: chapter-red, fill: rgb("#ffded6")),
     node("sweep", [追加横扫], pos: (62mm, 76mm), stroke: chapter-red),
@@ -248,8 +263,7 @@
   // endregion nergigante-ai
 ]
 
-// 图 03 的完整调用与图形共用同一段源码。
-#compact-source("nergigante-ai", size: 8.5pt, leading: 0.35em)
+#nergigante-ai-code
 
 #pagebreak(weak: true)
 = 行为树设计
@@ -260,6 +274,7 @@
 
 选择节点按优先级尝试分支，顺序节点规定分支内各步骤的执行顺序。#footnote[节点语义参考 BehaviorTree.CPP 的 #link("https://behaviortree.dev/docs/nodes-library/FallbackNode/")[Fallback] 和 #link("https://www.behaviortree.dev/docs/nodes-library/SequenceNode/")[Sequence]。]
 
+#let combat-tree-code = example-code("combat-tree")
 // region combat-tree
 #import "src/behavior-tree.typ": *
 
@@ -330,13 +345,14 @@
 
 `..` 将数组元素依次传入节点。`steps` 包含近身攻击的四个步骤，`branches` 包含战斗决策的四个分支。下列代码定义主树，正文中的 `#combat-tree` 显示图 04。
 
-#compact-source("combat-tree")
+#combat-tree-code
 
 #pagebreak(weak: true)
 == 子树引用与路径高亮
 
 `subtree` 在主树中保留分支名称。图 04 的紫色节点与图 05 的根节点同名，前者标出分支位置，后者以选择节点组织三条路径。两幅图分别绘制，组件不按名称自动加载子树。
 
+#let follow-up-code = example-code("follow-up", size: auto)
 #diagram[05][“拍击后续”的内部结构。红线标出“怒态追击”分支中的“追加横扫”动作。][
   // region follow-up
   #import "src/behavior-tree.typ": *
@@ -363,7 +379,7 @@
 
 图 05 的子树返回成功时，图 04 的“近身攻击”继续执行“收招”。子树返回失败时，该顺序节点跳过“收招”并返回失败。路径高亮仅标示位置，组件不执行决策逻辑。
 
-#show-source("follow-up")
+#follow-up-code
 
 #pagebreak()
 = 表格设计
@@ -408,6 +424,7 @@
 
 `map2d` 的第一个参数定义字符与图像或颜色的映射，第二个参数定义网格布局。替换映射中的图片或颜色不改变单元格位置。
 
+#let map-layers-code = example-code("map-layers", size: auto)
 #diagram[07][上排依次为透明、红色、蓝色和淡米黄，下排在相同底色上叠加同一张山地图标。][
   // region map-layers
   #import "src/map-2d.typ": map2d
@@ -427,7 +444,7 @@
   // endregion map-layers
 ]
 
-#show-source("map-layers")
+#map-layers-code
 
 === 底色与透明区域
 
@@ -468,8 +485,9 @@
 
 `+` 左侧的图像位于下层，右侧的图像位于上层。样例中的单位图标覆盖在地形图标上方。
 
+#let tile-stack-code = example-code("tile-stack", size: auto)
 #grid(columns: (1fr, 40mm), align: horizon, column-gutter: 3mm, [
-  #show-source("tile-stack")
+  #tile-stack-code
 ], [
   // region tile-stack
   #map2d((
@@ -539,6 +557,7 @@
   [平民建筑], [诊所], [火炮支援], [酸液风暴生成器], [雷恩菲尔德炸弹],
 ))
 
+#let facility-table-code = example-code("facility-table")
 // region facility-table
 #import "src/table-des.typ": table-des
 #{
@@ -560,13 +579,28 @@
 
 === 表头与数据行
 
-`table-des` 的前两个参数分别为表头和数据行。每行的字段数量和顺序与表头一致。表 01 的 `facilities` 数组包含五条设施记录。
+`#table-des(表头, 数据行)` 按表头顺序排列各行的字段，每行的字段数须与表头一致。表 01 的 `facilities` 包含五条记录，耐久列的数字和文本统一加粗、居中。
 
-#compact-source("facility-table")
+#facility-table-code
 
-`widths` 指定列宽，`column-fill` 指定列底色。表 01 的前四列采用固定宽度，末列以 `1fr` 占用剩余空间。名称列自动配色，耐久列使用淡米黄，其余列保留页面底色。
+=== 基本语法
 
-`column-format` 按列名指定格式。表 01 的耐久列包含数字和“1(2)”等文本符号，格式函数将两类内容统一加粗、居中。
+以下语法以表 01 的前两列为例。方括号表示内容，圆括号内以逗号分隔的各项组成数组。
+
+#syntax-guide(
+  (20mm, 82mm, 1fr), first-heading: [用途],
+  (7.5mm, (
+    ([表头], "([名称], [耐久/HP])", [首个参数，每项对应一列。]),
+    ([数据行], "(([诊所], 1), ([火炮支援], 2))", [外层数组中的每一项为一行。]),
+    ([单行数据], "(([诊所], 1),)", [末尾逗号保留单元素数组。]),
+  )),
+  (7.5mm, (
+    ([列宽], "widths: (31mm, 1fr)", [首列定宽，次列占满剩余空间。]),
+    ([内边距], "inset: (x: 1.6mm, y: 2.6mm)", [分别指定左右、上下留白。]),
+    ([列底色], "column-fill: (auto, none)", [首列自动配色，次列不填充。]),
+    ([列格式], "column-format: (\"耐久/HP\": n => [#n HP])", [按列名匹配，为数值添加单位。]),
+  )),
+)
 
 #pagebreak(weak: true)
 #eyebrow[样例  /  《陷阵之志》  /  虫族]
@@ -609,6 +643,7 @@
   [跳虫], [马蜂], [蜘蛛], ae[腹足虫], ae[飞蛾],
 ))
 
+#let vek-hp-code = example-code("vek-hp")
 // region vek-hp
 #table-des(
   ([种类], [普通型 HP], [Alpha HP], [普通型伤害], [Alpha 伤害], [攻击方式]),
@@ -619,12 +654,13 @@
 )
 // endregion vek-hp
 
-#compact-source("vek-hp")
+#vek-hp-code
 
 === 表格转置
 
 `transpose: true` 将原表的列转换为行，各字段保留原有底色。样例从同一组数据中提取种类和两列 HP，用于横向比较五种敌虫的生命值。
 
+#let compare-hp-code = example-code("compare-hp")
 // region compare-hp
 #table-des(
   ([种类], [普通型 HP], [Alpha HP]),
@@ -633,7 +669,7 @@
 )
 // endregion compare-hp
 
-#compact-source("compare-hp")
+#compare-hp-code
 
 #pagebreak(weak: true)
 == 导入 CSV
@@ -642,6 +678,7 @@
 
 #eyebrow[样例  /  《陷阵之志》  /  特殊单位]
 
+#let csv-table-code = example-code("csv-table")
 // region csv-table
 #import "src/table-des.typ": table-des
 
@@ -673,6 +710,56 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 === 记录筛选与列选择
 
-样例文件包含 17 条记录。`filter` 选取“展示”值为 1 的记录，`sort-by` 按 HP 升序排列，`limit` 限制输出数量。`fields` 仅列出正文所需的四个字段，筛选用的“展示”列不参与排版。
+样例文件包含 17 条记录。`filter` 选取“展示”值为 1 的记录，`sort-by` 按 HP 升序排列，`limit` 限制输出数量。`fields` 列出正文所需的四个字段。
 
-#compact-source("csv-table")
+#csv-table-code
+
+#pagebreak(weak: true)
+== 分段刻度
+
+`column-format` 按列名指定刻度。表 02 的 `HP: (steps: 7,)` 接收 0 至 7 的整数，数值决定从左侧起填充的格数。省略该列的格式时仅显示数字。
+
+#let scale-demo-code = example-code("scale-demo", leading: 0.4em)
+// region scale-demo
+#import "src/table-des.typ": table-des
+
+#let base = (steps: 7, size: 4.2mm, gap: 0.6mm, empty-color: ":rule")
+#let by-value(s) = {
+  if s.value <= 2 { ":chapter-red" }
+  else if s.value <= 4 { ":amber" } else { ":accent" }
+}
+#let ramp = gradient.linear(rgb("#006ac8"), rgb("#912abe"))
+#let by-index(s) = ramp.sample((s.index - 1) / calc.max(1, s.steps - 1) * 100%)
+#let ring(s) = circle(radius: s.size * 0.43, stroke: 1pt + s.fill)
+
+#table-des(
+  ([四角星], [正四面体], [圆环], [图片刻度]),
+  (1, 3, 5, 7).map(n => (n, n, n, n)),
+  inset: (x: 1.5mm, y: 2mm),
+  column-format: (
+    四角星: (..base, shape: ":star", color: by-value),
+    正四面体: (..base, shape: ":tetrahedron", color: by-index),
+    圆环: (..base, shape: ring, color: rgb("#7358ae"),
+      format: n => [#n/#(base.steps)]),
+    图片刻度: (..base, shape: image("assets/scale/heart.svg"),
+      empty-shape: image("assets/scale/heart-empty.png")),
+  ),
+)
+// endregion scale-demo
+
+#caption[
+  #supplement-label[#text(weight: 600)[表 03]] #h(2mm) 四角星按数值变色，正四面体按序号渐变，圆环使用固定颜色，心形分别使用 SVG 和 PNG。
+]
+
+=== 图形与间距
+
+`shape` 接收 `":rect"`、`":circle"`、`":star"`、`":tetrahedron"`、绘制函数或 `image(...)`。图片保留原色，未填充位置默认留空，`empty-shape` 可指定另一张图片。`size` 指定矩形高度或图形最大边长，默认 2.2 mm。`gap` 指定间距，默认 0.8 mm。
+
+=== 颜色与标签
+
+`color` 和 `empty-color` 分别控制已填充和未填充的刻度，均接受颜色或函数。每格的参数 `s` 包含原值 `value`、总格数 `steps`、从 1 开始的序号 `index`、填充状态 `active` 和实际尺寸 `size`。绘制函数另通过 `s.fill` 取得颜色。`format` 接收原值，仅修改右侧标签。
+
+#scale-demo-code
+
+独立排版时，`#import "src/segmented-scale.typ": segmented-scale` 导入刻度组件。\
+`#segmented-scale(5, ..base, shape: ":star", color: by-value)` 复用表 03 的配置。

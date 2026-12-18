@@ -31,13 +31,35 @@ typst compile manual.typ
 
 `diagram` 的三个参数依次是图号、说明和图形内容。图号由调用方指定。
 
+DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 `":blue"`。节点 ID、字段名和图片路径保留原文。Typst 原生值 `auto`、`none`、`true` 和 `false` 无需引号或前缀。
+
+## 定位与编辑示例源码
+
+[manual.typ](manual.typ) 中的图表与代码展示共用同一段源码。以分段刻度为例，编辑器在 `#scale-demo-code` 上执行“转到定义”后，定位到 `#let scale-demo-code`。全文搜索该定义也可定位。定义下方的 `// region scale-demo` 与 `// endregion scale-demo` 之间是实际执行的 Typst 代码，修改后图表和代码展示同步更新。
+
+| 正文页 | 示例 | 源码定位词 |
+| --- | --- | --- |
+| 2 | 图 01 循环流程 | `#let hunt-loop-code` |
+| 4 | 图 03 条件分支 | `#let nergigante-ai-code` |
+| 6 | 图 04 行为树 | `#let combat-tree-code` |
+| 7 | 图 05 子树 | `#let follow-up-code` |
+| 9 | 图 07 底色叠加 | `#let map-layers-code` |
+| 10 | 单元格图像叠加 | `#let tile-stack-code` |
+| 11 | 表 01 设施表 | `#let facility-table-code` |
+| 12 | 自动配色与数值对齐 | `#let vek-hp-code` |
+| 12 | 表格转置 | `#let compare-hp-code` |
+| 13 | 表 02 导入 CSV | `#let csv-table-code` |
+| 14 | 表 03 分段刻度 | `#let scale-demo-code` |
+
+`example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
+
 ## 循环流程与节点布局
 
 [流程图组件](src/flowchart.typ) 支持环形布局和自定义节点坐标。手册正文第 1–4 页展示循环、状态转换和条件分支。图形和代码展示共用 [manual.typ](manual.typ) 中的 `hunt-loop` 和 `nergigante-ai` 源码区段。
 
 - `game-loop` 将至少三个节点从正上方开始顺时针排列，自动闭合。画布透明，节点统一为圆角矩形。可用 `orbit`、`box-size`、`radius`、`font-size` 调整横纵半径、框的宽高、圆角和字号。
-- `node` 的首个参数是唯一 ID。默认的 `action` 用透明底，`reward` 和 `goal` 用不同底色。可单独传入 `fill` 和 `stroke` 颜色。
-- `branch` 用带文字的虚线表示条件。`edge` 定义自定义连线。同方向的相邻连线替换默认弧线，其余连线为直线。`arrow` 支持 `"end"`、`"start"`、`"both"` 和 `"none"`，`dashed` 和 `color` 分别控制虚线和颜色。
+- `node` 的首个参数是唯一 ID。`kind` 默认使用透明底的 `":action"`，`":reward"` 和 `":goal"` 使用不同底色。`fill` 和 `stroke` 分别设置填充色与边框色。
+- `branch` 用带文字的虚线表示条件。`edge` 定义自定义连线。同方向的相邻连线替换默认弧线，其余连线为直线。`arrow` 支持 `":end"`、`":start"`、`":both"` 和 `":none"`，`dashed` 和 `color` 分别控制虚线和颜色。
 - `flowchart` 通过 `pos` 指定节点中心坐标，`edge` 定义节点之间的连接。直线不自动避让其他节点。
 
 ## 绘制行为树
@@ -57,7 +79,7 @@ typst compile manual.typ
 
 - `.` 默认透明，可自行覆盖。其他字符需要在字典中定义。纯色支持 `blue`、`":blue"` 和 `rgb("#FDF6E3")`，也可以传入 Typst 渐变。
 - 透明 PNG 和 SVG 可直接用 `image(...)`。叠加预设底色写作 `image(...) + ":red"`，保留引号。通用写法为 `(image(...), 底色)`，例如 `(image("assets/map/forest.svg"), red)`。底色只在透明区域和图片留白处可见。
-- `cell-size` 默认 18mm，地图过宽时自动缩小。图片默认按 `fit: "contain"` 完整显示，也可用 `"cover"` 裁切铺满。
+- `cell-size` 默认 18mm，地图过宽时自动缩小。图片默认按 `fit: ":contain"` 完整显示，也可用 `":cover"` 裁切铺满。
 - 左上角为 A1，`axes: false` 隐藏坐标。图例默认关闭，`legend: true` 显示实际用到的字符，传入名称字典可自定顺序和标签。
 
 ### 独立图层与图像叠加
@@ -68,7 +90,7 @@ typst compile manual.typ
 
 ## 表格排版
 
-[通用表格组件](src/table-des.typ) 的常规调用方式为 `table-des(表头, 数据行)`。手册正文第 11 页介绍表头、列宽和字段格式，第 12 页介绍自动配色、数值对齐和表格转置。`sample-rows` 按名称选择样例数据，展示顺序与名称列表一致。
+[通用表格组件](src/table-des.typ) 的常规调用方式为 `table-des(表头, 数据行)`。手册正文第 11 页以表 01 的前两列说明表头、数据行、单行数组、列宽、内边距、列底色和列格式的写法。第 12 页介绍自动配色、数值对齐和表格转置。`sample-rows` 按名称选择样例数据，展示顺序与名称列表一致。
 
 - 默认首行是字段名，首列是实例 ID，每行从左到右列出一个实例的属性。`transpose: true` 将字段名移到左侧，实例 ID 移到顶部。数据仍按原顺序填写。
 - 字段名默认红字灰底，可用 `title-color` 和 `title-fill` 调整。其余文字沿用正文颜色。外框为 1.1 pt 纯黑线，内部网格为 0.35 pt 纯黑线。
@@ -76,7 +98,6 @@ typst compile manual.typ
 - 逐列设置的底色与原始字段一一对应。表 01 的名称列自动配色，`耐久/HP` 列填淡米黄，其余列保留页面底色。转置后，底色跟随字段。
 - 文字和图片列左对齐。整列非空值均为整数或小数时，数字自动加粗、居中。缺失值 `none` 显示为破折号，不调用格式函数。
 - `column-format` 用唯一的列名指定格式函数。函数接收该单元格的原始值，在转置前生成显示内容。例如 `column-format: ("耐久/HP": n => [#n HP])` 为数字添加单位。只显示数字时省略此参数。
-- 分段刻度可写成 `column-format: (生命值: (steps: 3, color: red),)`，接受 0 到 3 的整数。刻度配置中的 `color` 默认琥珀橙，也可加 `format: n => [#n HP]` 自定义数字标签。
 - `inset` 设置单元格内边距，默认横向 3 mm、纵向 1.55 mm。`widths` 默认等宽。自定义时按最终版面提供列宽，转置后列数为实例数加一。长表跨页时自动重复首行。
 
 ### 导入 CSV
@@ -86,6 +107,23 @@ typst compile manual.typ
 - `filter` 先筛选完整记录，`sort-by` 按指定列升序排列，`limit` 限制展示行数。省略这些参数时保留原始行序和全部记录。
 - `fields` 指定展示列及其顺序。表 02 使用“展示”列筛选记录，仅输出名称、HP、伤害和攻击方式或效果四列。
 - 空字段转为 `none`，常规整数和小数转为数值。`001`、`即死`、`2 / 1` 保留为文本。混合列排序时先列数字，再列文本，空值排在最后。
+
+### 分段刻度
+
+[分段刻度组件](src/segmented-scale.typ) 支持独立排版和表格列格式。独立调用为 `#segmented-scale(n, ..spec)`，表格调用为 `column-format: (HP: spec,)`，两者共用同一份配置字典。正文第 14 页的表 03 对照四角星、正四面体、自定义圆环和图片刻度。完整代码位于 [manual.typ](manual.typ) 的 `scale-demo` 区段。
+
+| 参数 | 行为 |
+| --- | --- |
+| `steps` | 必填的正整数。原值须为 0 至 `steps` 的整数。表 02 的 `(steps: 7,)` 使用默认矩形。 |
+| `shape` | 默认为 `":rect"`。另支持 `":circle"`、`":star"`、`":tetrahedron"`、`image(...)` 或返回单格图形的函数。 |
+| `empty-shape` | 指定未填充位置的图形，取值与 `shape` 相同。默认沿用已填充位置的预设或绘制函数。若 `shape` 为图片，未填充位置默认留空。 |
+| `size`、`gap` | 默认分别为 `2.2mm` 和 `0.8mm`。矩形按列宽平分空间，高度为 `size`。其他图形的边长上限为 `size`，窄列中等比缩小。 |
+| `color`、`empty-color` | 已填充和未填充刻度的颜色，默认分别为 `":amber"` 和 `":rule"`。两者均接受预设色名、颜色值或返回色名或颜色值的函数。图片保留自身颜色和透明度。 |
+| `format` | 接收原值并生成右侧标签，如 `n => [#n HP]`。省略时显示原值。 |
+
+表 03 的图片列使用 `shape: image("assets/scale/heart.svg")` 与 `empty-shape: image("assets/scale/heart-empty.png")`。两项均可使用 PNG 或 SVG，文件路径相对于调用 `image` 的文档解析。组件按比例将图片缩放至单格范围内。
+
+配色函数逐格接收字典 `s`，包含原值 `s.value`、总格数 `s.steps`、序号 `s.index`（从 1 开始）、填充状态 `s.active`（`s.index <= s.value`）和实际尺寸 `s.size`。绘制函数还可读取解析后的颜色 `s.fill`。图形的宽高应限制在 `s.size` 以内。
 
 ## 新建策划书
 
@@ -139,10 +177,12 @@ DocDes/
 │   ├── behavior-tree.typ  行为树自动排版与路径高亮
 │   ├── map-2d.typ         字符映射、方格地图、坐标和图例
 │   ├── table-des.typ      通用表格、列底色、转置与数值格式
+│   ├── segmented-scale.typ 分段刻度、逐格配色与图形绘制
 │   └── theme.typ          色板与通用文字样式
 ├── assets/
 │   ├── docdes.svg         圆体渐变字标
-│   └── map/               2D 地图示例的透明 SVG 图标
+│   ├── map/               2D 地图示例的透明 SVG 图标
+│   └── scale/             分段刻度的 SVG 与 PNG 图标
 └── examples/
     └── game-figures.typ   游戏策划插图示例
 ```

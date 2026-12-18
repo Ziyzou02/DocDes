@@ -1,4 +1,5 @@
-#import "theme.typ": chapter-red, rule, amber
+#import "theme.typ": chapter-red
+#import "segmented-scale.typ": segmented-scale
 
 // 自动配色按原始字段顺序循环，浅底色保证正文颜色仍然清晰。
 #let column-palette = (
@@ -22,7 +23,8 @@
   let formats = (none,) * headers.len()
   for (name, spec) in rules {
     let matches = range(headers.len()).filter(i => headers.at(i) in (name, [#name]))
-    assert(matches.len() == 1, message: "column-format 须匹配唯一的列名 " + name)
+    assert(matches.len() > 0, message: "表头中没有列名“" + name + "”，column-format 中的字段名须与表头一致")
+    assert(matches.len() == 1, message: "表头中的列名“" + name + "”重复，column-format 无法唯一匹配")
     if type(spec) == dictionary {
       let steps = spec.at("steps", default: none)
       assert(type(steps) == int and steps > 0, message: name + " 的 steps 须为正整数")
@@ -34,34 +36,13 @@
   formats
 }
 
-// 刻度使用原始整数，右侧的标签可以带单位。
-#let segmented-scale(value, spec, label) = {
-  let n = spec.steps
-  assert(type(value) == int and 0 <= value and value <= n,
-    message: "分段刻度只接受 0 到 " + str(n) + " 之间的整数，收到 " + repr(value))
-  let fill = spec.at("color", default: amber)
-  grid(
-    columns: (1fr, auto), column-gutter: 3mm, align: horizon + right,
-    grid(
-      columns: (1fr,) * n, column-gutter: 0.8mm,
-      ..range(n).map(i => rect(
-        width: 100%, height: 2.2mm, stroke: none,
-        fill: if i < value { fill } else { rule },
-      )),
-    ),
-    label,
-  )
-}
-
 #let display-cell(value, spec, numeric) = {
   if value == none { return [—] }
-  let segmented = type(spec) == dictionary
-  let format = if segmented { spec.at("format", default: none) } else { spec }
-  let body = if format == none { value } else { format(value) }
-  let label = if numeric {
+  if type(spec) == dictionary { return segmented-scale(value, ..spec) }
+  let body = if spec == none { value } else { spec(value) }
+  if numeric {
     text(weight: 700, number-width: "tabular", [#body])
   } else { [#body] }
-  if segmented { segmented-scale(value, spec, label) } else { label }
 }
 
 // 在原始数据上判断列类型，忽略缺失值和格式函数添加的单位。

@@ -175,6 +175,13 @@
   // endregion nergigante-ai
 ]
 
+// 图 03 的完整调用与图形共用同一段源码。
+#{
+  show raw.where(block: true): set text(size: 8.5pt)
+  show raw.where(block: true): set par(leading: 0.35em)
+  show-source("nergigante-ai")
+}
+
 #pagebreak(weak: true)
 = 行为树设计
 

@@ -19,10 +19,12 @@
   grid(
     columns: (1fr, auto), align: horizon,
     if not has-notes { separator },
-    text(font: font-page, size: 10.5pt, fill: muted)[
-      #text(12pt, weight: "bold", fill: ink, two-digits(counter(page).get().first()))
-      \/ #two-digits(counter(page).final().first())
-    ],
+    if page.numbering != none {
+      text(font: font-page, size: 10.5pt, fill: muted)[
+        #text(12pt, weight: "bold", fill: ink, two-digits(counter(page).get().first()))
+        \/ #two-digits(counter(page).final().first())
+      ]
+    },
   )
 }
 
@@ -85,7 +87,7 @@
   )
   set par(leading: 0.87em, spacing: 1em, justify: true)
   set page(
-    paper: "a4", margin: margin, fill: glacier-gray,
+    paper: "a4", margin: margin, fill: glacier-gray, numbering: "1",
     header: running-head(date, font-date), header-ascent: 20%,
     footer: running-foot(font-page), footer-descent: 34%,
   )
@@ -143,9 +145,16 @@
   ),
 )
 
+// 封面和目录均可省略。最后一个前置部分结束后重置逻辑页码，目录和页脚共用此计数。
+#let start-body() = {
+  pagebreak(weak: true)
+  counter(page).update(1)
+}
+
 /// 封面可单独使用，插图放在调用方，方便替换项目素材。
 #let cover(title, kicker: none, subtitle: none, artwork: none, intro: none) = {
   pagebreak(weak: true)
+  set page(numbering: none)
   [#metadata(none) <docdes-cover>]
   v(0.45fr)
   grid(
@@ -165,16 +174,17 @@
     intro
   }
   v(0.5fr)
-  pagebreak(weak: true)
+  start-body()
 }
 
 /// 独立目录页。长目录自然续页，前后允许已有分页符。
 #let contents(depth: 2, title: [目录]) = {
   pagebreak(weak: true)
+  set page(numbering: none)
   block(width: 100%, sticky: true, below: 10mm, inset: (top: 4mm))[
     #text(31pt, fill: ink, weight: 500, title)
     #h(4mm)#eyebrow[CONTENTS]
   ]
   outline(title: none, depth: depth)
-  pagebreak(weak: true)
+  start-body()
 }

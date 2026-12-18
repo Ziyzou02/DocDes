@@ -33,7 +33,7 @@ typst compile manual.typ
 
 ## 绘制玩法循环
 
-手册第 3 页以《怪物猎人：崛起》为例，第 4 页展示可复制的调用代码。正文示例直接写在 [manual.typ](manual.typ) 的 `// region hunt-loop` 和 `// endregion hunt-loop` 之间。修改这段代码即可同步更新图和代码展示。模板和[绘图组件](src/flowchart.typ)通过 `#import` 引用。
+手册正文第 1 页以《怪物猎人：崛起》为例，第 2 页展示可复制的调用代码。正文示例直接写在 [manual.typ](manual.typ) 的 `// region hunt-loop` 和 `// endregion hunt-loop` 之间。修改这段代码即可同步更新图和代码展示。模板和[绘图组件](src/flowchart.typ)通过 `#import` 引用。
 
 在项目根目录的 Typst 文件中可以这样写。
 
@@ -56,7 +56,7 @@ typst compile manual.typ
 
 ## 绘制行为树
 
-[行为树组件](src/behavior-tree.typ)从左向右展开，按书写顺序从上到下排列同级节点。手册第 7、8 页以灭尽龙为例，分别绘制战斗决策和拍击后的追击子树。
+[行为树组件](src/behavior-tree.typ)从左向右展开，按书写顺序从上到下排列同级节点。手册正文第 5、6 页以灭尽龙为例，分别绘制战斗决策和拍击后的追击子树。
 
 ```typst
 #import "src/behavior-tree.typ": behavior-tree, selector, sequence, condition, action
@@ -129,7 +129,7 @@ typst compile manual.typ
 )
 ```
 
-手册第 11 页复用第 9 页的 8 × 8 地形，示例源码在 `manual.typ` 的 `unit-map` 和 `tile-stack` 区段。
+手册正文第 9 页复用第 7 页的 8 × 8 地形，示例源码在 `manual.typ` 的 `unit-map` 和 `tile-stack` 区段。
 
 ## 新建策划书
 
@@ -166,7 +166,7 @@ typst compile manual.typ
 | 封面 | `docdes.with` 中的 `title` 写入 PDF 元数据，`cover` 的首个参数显示在封面。插图可通过 `artwork: image("assets/river.svg", width: 100%)` 传入。 |
 | 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。整行可点击，长目录自动续页。用 `#contents(depth: 1)` 仅显示章标题。 |
 | 正文一级标题 | 章号使用 32 pt 的红色 Impact，章名使用 25 pt 的深蓝色正文标题字体。目录与正文共用 `src/docdes.typ` 中 `chapter-row` 的章号字体和颜色，正文单独设置 `number-size`。 |
-| 页脚与脚注 | 右下角为当前页和总页数。正文用 `#footnote[说明]`，注释自动排在当页左下短线下方。无脚注时保留短线。 |
+| 页脚与脚注 | 封面和目录隐藏页码，不计入总页数。正文从 01 开始，右下角显示正文当前页和总页数，目录条目使用相同的正文页码。正文用 `#footnote[说明]`，注释自动排在当页左下短线下方。无脚注时保留短线。 |
 
 ## 文件结构
 

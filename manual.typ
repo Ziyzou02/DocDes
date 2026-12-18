@@ -822,29 +822,31 @@ $,
 
 == 可视化
 
-=== 角色成长
+#[
+  #set par(spacing: 0.65em)
 
-#eyebrow[《最终幻想 VII》 / Tifa]#footnote[样例仅计入自然成长与武器攻击力加成。力量初值、成长曲线与升级规则见 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/36775")[Party Mechanics Guide]，攻击力公式见 #link("https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395")[Battle Mechanics FAQ]。]
+  === 角色成长
 
-$
-  B = A + floor((A + L) / 2^5) floor((A L) / 2^5)
-$ <eq:base-damage>
+  #eyebrow[《最终幻想 VII》 / Tifa]#footnote[样例仅计入自然成长与武器攻击力加成。]
 
-=== 攻击力成长
+  === 攻击力成长
 
-等级 $L$ 时，攻击力 $A_L$ 等于力量 $S_L$ 与武器攻击力加成 $W_L$ 之和。
+  等级 $L$ 时，攻击力 $A_L$ 等于力量 $S_L$ 与武器攻击力加成 $W_L$ 之和。
 
-$
-  A_L = S_L + W_L, quad S_1 = 11
-$ <eq:attack-growth>
+  $
+    A_L = S_L + W_L, quad S_1 = 11
+  $ <eq:attack-growth>
 
-升至 $L$ 级时，系统按目标等级选取力量基准值 $G(L)$，并随机抽取整数 $U_L in \{1, dots, 8\}$。
+  升至 $L$ 级时，系统按目标等级选取力量基准值 $G(L)$，并随机抽取整数 $U_L in \{1, dots, 8\}$。
 
-$
-  S_L = S_(L-1) + min(3, max(0, floor(
-    (G(L) - S_(L-1) + U_L - 1) / 3
-  ))), quad 2 <= L <= 99.
-$ <eq:strength-growth>
+  $
+    S_L = S_(L-1) + min(3, max(0, floor(
+      (G(L) - S_(L-1) + U_L - 1) / 3
+    ))), quad 2 <= L <= 99.
+  $ <eq:strength-growth>
+
+  差值 $G(L) - S_(L-1)$ 形成负反馈，减小随机波动对力量成长的影响。
+]
 
 === 分段成长基准
 
@@ -866,8 +868,6 @@ $ <eq:strength-growth>
   column-fill: (rgb("#e0ebfc"), none),
 )
 
-#import "src/formula.typ": series-plot
-
 // Park–Miller 伪随机数生成器。每次升级取一个 1 至 8 的整数。
 #let strength-path(seed) = {
   let state = seed
@@ -885,16 +885,31 @@ $ <eq:strength-growth>
   path
 }
 
-#let growth-seeds = ((17, klein-blue), (42, rgb("#e0521d")), (99, rgb("#008577")))
-#diagram[09][Tifa 基于@eq:strength-growth 的力量变化曲线，初始力量 $S_1 = 11$，][
-  #series-plot(
-    range(1, 100),
-    growth-seeds.map(((seed, color)) => (
-      values: strength-path(seed), color: color, label: [种子 #seed],
-    )),
-    x-label: [等级], y-label: [力量],
-    x-ticks: (1, ..range(10, 100, step: 10), 99),
-    y-ticks: range(10, 101, step: 10),
-    height: 76mm,
+#let growth-data-code = example-code("growth-data", size: 8.5pt, leading: 0.35em)
+// region growth-data
+#let levels = range(1, 100)
+#let growth = (
+  "种子 17": strength-path(17),
+  "种子 42": strength-path(42),
+  "种子 99": strength-path(99),
+  "种子 123": strength-path(123),
+)
+// endregion growth-data
+
+#let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.35em)
+#diagram[09][Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。][
+  // region growth-plot
+  #import "src/formula.typ": plot-des
+  #plot-des(levels, growth,
+    x: (label: [等级], ticks: 10),
+    y: (label: [力量], ticks: 10),
+    color: auto, style: auto,
+    legend: ":top-left", size: (100%, 76mm),
   )
+  // endregion growth-plot
 ]
+
+#grid(
+  columns: (1fr, 1.15fr), column-gutter: 4mm,
+  growth-data-code, growth-plot-code,
+)

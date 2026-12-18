@@ -51,10 +51,9 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 13 | 表 02 导入 CSV | `#let csv-table-code` |
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
 | 15 | 式（1）公式与变量、公式参数 | `#let physical-formula-code` |
-| 16 | 式（2）物理基础伤害 | `<eq:base-damage>` |
-| 16 | 式（3）与式（4）攻击力成长 | `<eq:attack-growth>`、`<eq:strength-growth>` |
+| 16 | 式（2）与式（3）攻击力成长 | `<eq:attack-growth>`、`<eq:strength-growth>` |
 | 16 | 分段成长基准转置表 | `#let strength-bands` |
-| 16 | 图 09 多条力量成长轨迹 | `#let strength-path`、`#let growth-seeds` |
+| 16 | 图 09 成长数据与绘图调用 | `#let growth-data-code`、`#let growth-plot-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -134,13 +133,68 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 [公式与绘图组件](src/formula.typ) 支持数学排版与函数绘图。正文第 15 页用一条公式表示《最终幻想 VII》原版的单体物理伤害，包含攻击力、等级、招式威力、目标防御力和随机整数。样例限定为单次命中，无暴击、额外修正或溢出。公式来源为 [Battle Mechanics FAQ](https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395) 和 [Final Fantasy Inside 的 X1 公式](https://wiki.ffrtt.ru/index.php/FF7/DamageFormula)。
 
-- `formula` 接收块级数学公式，按出现顺序编号。`size` 指定公式字号，默认 16 pt，式（1）设置为 `size: 13pt`。公式超出版心时自动缩小以避开编号。`terms` 为符号与说明组成的二元组数组，`columns` 指定说明列数，默认 3 列。
-- `function-plot(f, samples)` 对严格递增的横坐标数组逐点求值。默认模式 `":line"` 连接相邻采样点，`":step"` 在下一采样点跳变。
-- `series-plot(samples, series)` 在同一坐标系中绘制多条曲线。每组数据的 `values` 与横坐标逐项对应，`color` 指定线条颜色，`label` 指定图例文字。省略 `label` 时，该曲线不列入图例。
-- `x-ticks` 和 `y-ticks` 为严格递增的刻度数组，范围须覆盖全部采样值。默认以数据范围的两端为刻度。横纵轴标题分别由 `x-label` 和 `y-label` 指定。
-- `marks` 接收采样点中需要标记的横坐标。`color` 和 `highlight` 分别设置线条与标记颜色。`height` 控制绘图区高度，默认 70 mm。
+`formula` 接收块级数学公式，按出现顺序编号。`size` 指定公式字号，默认 16 pt，式（1）设置为 `size: 13pt`。公式超出版心时自动缩小以避开编号。`terms` 为符号与说明组成的二元组数组，`columns` 指定说明列数，默认 3 列。
 
-图 09 按式（4）模拟 Tifa 从 1 级至 99 级的力量成长。表格和图形共用 `strength-bands` 的八段参数。每条曲线的初始力量为 11，`growth-seeds` 指定随机种子及对应颜色。样例采用 Park–Miller 伪随机数生成器，固定种子可复现模拟结果。种子仅用于手册模拟。
+### 曲线数据
+
+`plot-des(samples, data)` 的横坐标 `samples` 至少包含两个严格递增的数值。纵坐标 `data` 支持三种输入。
+
+| 输入 | 处理方式 |
+| --- | --- |
+| 数值数组 | 数组与横坐标一一对应，长度须相同 |
+| 函数 | 按顺序对每个横坐标求值，例如 `#plot-des(range(1, 100), x => x * x)` |
+| 字典 | 每个键为图例文字，值为数组或函数。各曲线按键的插入顺序绘制 |
+
+单条曲线默认不显示图例。含一个键值对的字典可为单条曲线指定图例。以下调用在同一坐标系中绘制数组与函数。
+
+```typst
+#import "src/formula.typ": plot-des
+
+#plot-des(
+  (1, 2, 3, 4, 5),
+  ("观测值": (1, 5, 8, 17, 24), "参考值": x => x * x),
+  x: (label: [序号], ticks: 1, minor: 0),
+  y: (label: [数值], ticks: 5),
+  color: (":klein-blue", ":amber"),
+  style: (":-", ":dash"),
+  legend: ":top-left",
+  size: (100%, 60mm),
+)
+```
+
+### 配色与线型
+
+`color` 和 `style` 默认均为 `auto`，分别按曲线顺序循环分配。单值统一应用于全部曲线，数组逐条对应，长度须与曲线数相同。`color` 接收 Typst 颜色和颜色预设，如 `rgb("#008577")`、`":black"`。图例与曲线共用同一配色和线型。下表按自动分配顺序列出等价的 `style` 写法。
+
+| 线型 | 符号 | 名称 |
+| --- | --- | --- |
+| 实线 | `":-"` | `":solid"` |
+| 虚线 | `":--"` | `":dash"` |
+| 点划线 | `":-."` | `":dashdot"` |
+| 点线 | `":.."` | `":dots"` |
+
+`mode` 控制采样点的连接方式。默认值 `":line"` 连接相邻采样点，`":step"` 将当前值保持至下一采样点。
+
+### 坐标轴与图例
+
+`x`、`y` 分别接收横轴与纵轴的配置字典。两轴的主、次刻度均朝内，刻度数字仅显示在左侧和下方。
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `label` | `[]` | 轴标题 |
+| `position` | `":center"` | 标题居中。`":end"` 将标题置于横轴右端或纵轴上端 |
+| `ticks` | `auto` | 自动计算主刻度。正数指定刻度间隔，递增数组指定全部主刻度并限定显示范围 |
+| `minor` | `4` | 每个完整主刻度区间的次刻度数量。`0` 关闭次刻度，数组直接指定位置 |
+
+自动计算或指定间隔时，横轴保留首尾采样点，纵轴向外延伸至完整刻度。显式指定的主刻度数组须覆盖数据范围。主刻度长 1.6 mm，次刻度长 0.8 mm。
+
+- `grid: true` 默认显示双向主刻度网格。`false` 关闭网格，`":horizontal"` 仅显示横线，`":vertical"` 仅显示竖线。
+- `legend` 默认取 `":outside"`，图例位于框外上方。`":outside-bottom"` 表示框外下方，`none` 隐藏图例。图内位置包括 `":top-left"`、`":top-right"`、`":bottom-left"` 和 `":bottom-right"`。图内图例排成一列，图外图例排成一行，空间不足时整组等比缩小。
+- `size: (宽度, 高度)` 指定坐标框尺寸，轴标题、刻度数字和图外图例另占空间。宽度接受长度或可用宽度的百分比，高度接受长度。`auto` 对应 `(100%, 70mm)`。
+
+正文第 16 页图 09 下方分两栏展示源码。左栏 `growth-data` 定义等级序列 `levels` 和四条力量成长轨迹 `growth`，右栏 `growth-plot` 导入并调用 `plot-des`。左栏引用的 `strength-path` 位于 [manual.typ](manual.typ) 的 `growth-data` 区段之前，与分段表共用 `strength-bands` 的八段参数。
+
+样例中 Tifa 的初始力量为 11。`strength-path` 采用 Park–Miller 伪随机数生成器，按式（3）逐级模拟至 99 级。种子仅用于复现手册样例。
 
 ## 新建策划书
 

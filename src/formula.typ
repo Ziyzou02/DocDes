@@ -1,4 +1,4 @@
-#import "theme.typ": ink, muted, rule, klein-blue, amber, preset-color
+#import "theme.typ": ink, muted, rule, klein-blue, preset-color
 
 // 两侧预留相同的编号空间。过宽时仅缩小公式，变量说明保持原字号。
 #let numbered-formula(body, size) = layout(area => {
@@ -33,14 +33,138 @@
 
 // 刻度首尾决定显示范围。显式检查范围，避免采样点越过坐标轴。
 #let check-axis(values, name) = {
+  assert(type(values) == array and values.all(v => type(v) in (int, float)), message: name + "须为数值数组")
   assert(values.len() >= 2, message: name + "至少需要两个数值")
   for i in range(1, values.len()) {
     assert(values.at(i) > values.at(i - 1), message: name + "须严格递增")
   }
 }
 
+// 整数指定相邻主刻度间的次刻度数。显式坐标中与主刻度重合的项自动略过。
+#let minor-positions(ticks, minor) = {
+  if type(minor) == array {
+    assert(minor.all(v => ticks.first() <= v and v <= ticks.last()),
+      message: "次刻度须在坐标轴范围内")
+    return minor.dedup().filter(v => v not in ticks)
+  }
+  assert(type(minor) == int and minor >= 0, message: "次刻度须为非负整数或坐标数组")
+  let positions = ()
+  for i in range(1, ticks.len()) {
+    let start = ticks.at(i - 1)
+    let step = (ticks.at(i) - start) / (minor + 1)
+    for j in range(1, minor + 1) { positions.push(start + j * step) }
+  }
+  positions
+}
+
+// 按数据跨度选择接近六个区间的 1、2、5 倍十进制步长。
+#let tick-step(span) = {
+  let target = span / 6
+  let unit = calc.pow(10, calc.floor(calc.log(target)))
+  (1, 2, 5, 10).find(n => n * unit >= target) * unit
+}
+
+// 十进制间隔按整数倍定位，避免出现 0.30000000000000004 或重复的端点。
+#let tick-range(low, high, step) = {
+  let unit = decimal(str(step))
+  let first = calc.floor(decimal(str(low)) / unit)
+  let last = calc.ceil(decimal(str(high)) / unit)
+  range(first, last + 1).map(i => {
+    let value = i * unit
+    if value == calc.floor(value) { int(value) } else { float(value) }
+  })
+}
+
+// 横轴保留采样端点，纵轴向外取整。截短的首尾区间仍沿用完整区间的次刻度间距。
+#let plot-axis(values, horizontal: false, label: [], position: ":center", ticks: auto, minor: 4) = {
+  assert(position in (":center", ":end"), message: "坐标轴标题位置须为 \":center\" 或 \":end\"")
+  let low = calc.min(..values)
+  let high = calc.max(..values)
+  let divisions = ticks
+  if type(ticks) == array {
+    check-axis(ticks, "主刻度")
+    assert(ticks.first() <= low and high <= ticks.last(), message: "主刻度范围须覆盖全部数据")
+  } else {
+    assert(ticks == auto or (type(ticks) in (int, float) and ticks > 0),
+      message: "ticks 须为 auto、正数间隔或递增的刻度数组")
+    if low == high {
+      let pad = if ticks == auto { 1 } else { ticks }
+      low -= pad
+      high += pad
+    }
+    let step = if ticks == auto { tick-step(high - low) } else { ticks }
+    divisions = tick-range(low, high, step)
+    ticks = if horizontal {
+      (low, ..divisions.filter(t => low < t and t < high), high)
+    } else { divisions }
+  }
+  let small = if type(minor) == array {
+    minor-positions(ticks, minor)
+  } else {
+    minor-positions(divisions, minor).filter(t => ticks.first() < t and t < ticks.last())
+  }
+  (label: label, position: position, ticks: ticks, minor: small)
+}
+
+#let plot-colors = (klein-blue, rgb("#e0521d"), rgb("#008577"), rgb("#992a96"))
+#let plot-styles = (":solid", ":dash", ":dashdot", ":dots")
+
+// 单值统一应用，数组逐项对应，auto 按字典的插入顺序循环分配。
+#let series-options(option, count, defaults, name) = {
+  if option == auto { return range(count).map(i => defaults.at(calc.rem(i, defaults.len()))) }
+  if type(option) != array { return (option,) * count }
+  assert(option.len() == count, message: name + " 的元素数量须与曲线数量一致")
+  option
+}
+
+// 线型独立于采样点的连接方式。曲线和图例共用同一画笔。
+#let plot-stroke(paint, style) = {
+  let pen = (paint: preset-color(paint), thickness: 1.45pt)
+  if style in (":-", ":solid") { pen }
+  else if style in (":--", ":dash") { (..pen, dash: (6pt, 3pt)) }
+  else if style in (":-.", ":dashdot") { (..pen, cap: "round", dash: (5pt, 3.5pt, 0pt, 3.5pt)) }
+  else if style in (":..", ":dots") { (..pen, cap: "round", dash: (0pt, 3.6pt)) }
+  else { panic("未知的曲线线型 " + repr(style)) }
+}
+
+#let plot-lines(samples, data, color, style) = {
+  let named = type(data) == dictionary
+  let sources = if named { data.values() } else { (data,) }
+  let labels = if named { data.keys() } else { (none,) }
+  let count = sources.len()
+  assert(count > 0, message: "至少需要一组数据")
+  let colors = series-options(color, count, plot-colors, "color")
+  let styles = series-options(style, count, plot-styles, "style")
+  sources.enumerate().map(((i, source)) => {
+    let values = if type(source) == function { samples.map(source) } else { source }
+    assert(type(values) == array and values.all(v => type(v) in (int, float)),
+      message: "每条曲线须提供数值数组或返回数值的函数")
+    assert(values.len() == samples.len(), message: "每组数据的长度须与采样点数量一致")
+    (values: values, label: labels.at(i), pen: plot-stroke(colors.at(i), styles.at(i)))
+  })
+}
+
+// 线样和间距随字号变化，仅在空间不足时整体缩小图例。
+#let plot-legend(entries, width, height, outside: false) = {
+  let items = entries.map(s => grid(
+    columns: (2em, auto), align: horizon, column-gutter: 0.6em,
+    line(length: 2em, stroke: s.pen), text(fill: ink, s.label),
+  ))
+  let body = if outside {
+    stack(dir: ltr, spacing: 1.5em, ..items)
+  } else {
+    let paper = if type(page.fill) == color { page.fill } else { white }
+    box(fill: paper.transparentize(10%), inset: 0.3em, radius: 0.3em,
+      stack(dir: ttb, spacing: 0.5em, ..items))
+  }
+  let natural = measure(body)
+  if natural.width <= width and natural.height <= height { return body }
+  let fit = calc.min(width / natural.width, height / natural.height) * 100%
+  scale(x: fit, y: fit, reflow: true, box(width: natural.width, body))
+}
+
 // 阶梯线先水平延伸至下一个采样点的横坐标，再切换到新值。
-#let plot-path(points, mode, color) = {
+#let plot-path(points, mode, pen) = {
   let segments = (curve.move(points.first()),)
   for i in range(1, points.len()) {
     let point = points.at(i)
@@ -49,107 +173,173 @@
     }
     segments.push(curve.line(point))
   }
-  curve(..segments, stroke: 1.45pt + color)
+  curve(..segments, stroke: pen)
 }
 
-/// 多组数据共享横坐标，图例沿用各条曲线的颜色。
-#let series-plot(
-  samples, series, x-ticks: auto, y-ticks: auto, x-label: [], y-label: [],
-  mode: ":line", height: 70mm,
-) = {
-  assert(mode in (":line", ":step"), message: "mode 须为 \":line\" 或 \":step\"")
-  assert(height > 0pt, message: "绘图区高度须为正值")
-  check-axis(samples, "采样点")
-  assert(series.len() > 0, message: "至少需要一组数据")
-  let lines = series.map(s => {
-    assert(s.values.len() == samples.len(), message: "每组数据的长度须与采样点数量一致")
-    let marks = s.at("marks", default: ())
-    assert(marks.all(x => x in samples), message: "标记位置须为已有采样点")
-    (
-      values: s.values, marks: marks, label: s.at("label", default: none),
-      color: preset-color(s.color), accent: preset-color(s.at("highlight", default: amber)),
-    )
-  })
-  let values = lines.map(s => s.values).flatten()
-  if x-ticks == auto { x-ticks = (samples.first(), samples.last()) }
-  if y-ticks == auto {
-    let low = calc.min(..values)
-    let high = calc.max(..values)
-    y-ticks = if low == high { (low - 1, high + 1) } else { (low, high) }
+#let plot-at(x, y, body) = place(top + left, dx: x, dy: y, body)
+
+// 按当前字号测量轴标题和图例，确定坐标框、标题位置及整图高度。
+#let plot-frame(area, size, x-axis, y-axis, lines, position) = {
+  let (frame-width, height) = size
+  let x-title = text(fill: ink, weight: 600, x-axis.label)
+  let y-title = text(fill: ink, weight: 600, y-axis.label)
+  let x-size = measure(x-title)
+  let y-size = measure(y-title)
+  let side = if y-axis.position == ":center" and y-size.width > 0pt {
+    y-size.width + 3mm
+  } else { 0pt }
+  let left-space = side + calc.max(..y-axis.ticks.map(t => measure([#t]).width)) + 4mm
+  let right-space = measure([#(x-axis.ticks.last())]).width / 2 + 1mm
+  let available = area.width - left-space - right-space
+  assert(available > 0pt, message: "绘图区宽度不足")
+  let width = measure(block(width: frame-width), width: available).width
+  assert(width > 0pt and width <= available, message: "坐标框宽度须为正值且不能超过可用宽度")
+  let offset = (available - width) / 2
+  let left-pad = offset + left-space
+  let right-edge = left-pad + width
+
+  let outside = position in (":outside", ":outside-bottom")
+  let inset = calc.min(0.9 * text.size, width / 10, height / 10)
+  let legend = if position != none {
+    let margin = if outside { 0pt } else { 2 * inset }
+    plot-legend(lines, width - margin, height - margin, outside: outside)
   }
-  check-axis(x-ticks, "横轴刻度")
-  check-axis(y-ticks, "纵轴刻度")
-  assert(samples.first() >= x-ticks.first() and samples.last() <= x-ticks.last(),
-    message: "横轴刻度范围须覆盖全部采样点")
-  assert(values.all(y => y-ticks.first() <= y and y <= y-ticks.last()),
-    message: "纵轴刻度范围须覆盖全部函数值")
+  let bounds = measure(legend)
+  let top-pad = if y-axis.position == ":end" { 8mm } else { 3mm }
+  let legend-y = 0pt
+  if position == ":outside" {
+    // 纵轴标题在上端且与图例相交时，图例另占一行。
+    if y-axis.position == ":end" and y-size.width > 0pt and (
+      bounds.width + calc.max(y-size.width / 2, y-size.width - left-space) + 3mm > width
+    ) { legend-y = y-size.height + 2mm }
+    top-pad = calc.max(top-pad, legend-y + bounds.height + 4mm)
+  }
+  let bottom = top-pad + height
+  let total = bottom + 14mm
+  let legend-x = right-edge - bounds.width
+  if position == ":outside-bottom" {
+    legend-y = total + 1mm
+    total = legend-y + bounds.height + 1mm
+  } else if position != none and not outside {
+    legend-x = if position.ends-with("left") { left-pad + inset } else { legend-x - inset }
+    legend-y = if position.starts-with(":top") { top-pad + inset } else { bottom - inset - bounds.height }
+  }
 
-  set text(10pt, fill: muted, number-width: "tabular")
-  set par(justify: false)
+  let titles = {
+    let title-x = if x-axis.position == ":center" {
+      left-pad + (width - x-size.width) / 2
+    } else { right-edge - x-size.width }
+    plot-at(title-x, bottom + 9mm, x-title)
+    if y-axis.position == ":center" {
+      plot-at(offset, top-pad + (height - y-size.height) / 2, y-title)
+    } else {
+      plot-at(calc.max(offset, left-pad - y-size.width / 2), 0pt, y-title)
+    }
+  }
+  (
+    left: left-pad, right: right-edge, top: top-pad, bottom: bottom,
+    width: width, height: height, total: total, titles: titles,
+    legend: if position != none { plot-at(legend-x, legend-y, legend) },
+  )
+}
+
+// 网格、刻度和曲线共用同一坐标变换。图例最后绘制，避免曲线覆盖文字。
+#let draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode) = {
+  let left-pad = frame.left
+  let right-edge = frame.right
+  let top-pad = frame.top
+  let bottom = frame.bottom
+  let width = frame.width
+  let height = frame.height
+  let ratio(v, ticks) = (v - ticks.first()) / (ticks.last() - ticks.first())
+  let px(x) = left-pad + width * ratio(x, x-axis.ticks)
+  let py(y) = top-pad + height * (1 - ratio(y, y-axis.ticks))
+  let segment(a, b, pen) = plot-at(0pt, 0pt, line(start: a, end: b, stroke: pen))
+  let major = 1.6mm
+  let minor = major / 2
+  let grid-pen = 0.4pt + rule.lighten(26%)
+  // 对边共享刻度位置，刻度朝内，数字仅排在左侧和下方。
+  let x-tick(x, length, pen) = {
+    let pos = px(x)
+    segment((pos, bottom), (pos, bottom - length), pen)
+    segment((pos, top-pad), (pos, top-pad + length), pen)
+  }
+  let y-tick(y, length, pen) = {
+    let pos = py(y)
+    segment((left-pad, pos), (left-pad + length, pos), pen)
+    segment((right-edge, pos), (right-edge - length, pos), pen)
+  }
+  block(width: 100%, height: frame.total, breakable: false, {
+    frame.titles
+    // 网格只覆盖内部主刻度，边界由封闭外框单独绘制。
+    if grid in (true, ":horizontal") {
+      for y in y-axis.ticks.slice(1, -1) {
+        segment((left-pad, py(y)), (right-edge, py(y)), grid-pen)
+      }
+    }
+    if grid in (true, ":vertical") {
+      for x in x-axis.ticks.slice(1, -1) {
+        segment((px(x), top-pad), (px(x), bottom), grid-pen)
+      }
+    }
+    plot-at(left-pad, top-pad, rect(width: width, height: height, stroke: 0.7pt + muted))
+    for y in y-axis.minor { y-tick(y, minor, 0.45pt + muted) }
+    for x in x-axis.minor { x-tick(x, minor, 0.45pt + muted) }
+    for y in y-axis.ticks {
+      let label = [#y]
+      let bounds = measure(label)
+      plot-at(left-pad - 3.3mm - bounds.width, py(y) - bounds.height / 2, label)
+      y-tick(y, major, 0.6pt + muted)
+    }
+    for x in x-axis.ticks {
+      let label = [#x]
+      plot-at(px(x) - measure(label).width / 2, bottom + 3.2mm, label)
+      x-tick(x, major, 0.6pt + muted)
+    }
+
+    for s in lines {
+      let points = samples.zip(s.values).map(((x, y)) => (px(x), py(y)))
+      plot-at(0pt, 0pt, plot-path(points, mode, s.pen))
+    }
+    frame.legend
+  })
+}
+
+/// 数据为数值数组、函数或以图例文字为键的字典。
+#let plot-des(
+  samples, data, x: (:), y: (:), color: auto, style: auto,
+  legend: ":outside", size: auto, grid: true, mode: ":line",
+) = {
+  assert(legend in (
+    ":top-left", ":top-right", ":bottom-left", ":bottom-right",
+    ":outside", ":outside-bottom", none,
+  ), message: "未知的图例位置")
+  if size == auto { size = (100%, 70mm) }
+  assert(type(size) == array and size.len() == 2, message: "size 须为 (宽度, 高度)")
+  let (frame-width, height) = size
+  assert(type(frame-width) in (length, ratio, relative) and type(height) == length,
+    message: "坐标框宽度须为长度或百分比，高度须为长度")
+  assert(height > 0pt, message: "绘图区高度须为正值")
+  assert(grid in (true, false, ":horizontal", ":vertical"),
+    message: "grid 须为布尔值、\":horizontal\" 或 \":vertical\"")
+  assert(mode in (":line", ":step"), message: "mode 须为 \":line\" 或 \":step\"")
+  assert(type(x) == dictionary and type(y) == dictionary, message: "x 和 y 须为坐标轴配置字典")
+  check-axis(samples, "采样点")
+  let lines = plot-lines(samples, data, color, style)
+  let x-axis = plot-axis(samples, horizontal: true, ..x)
+  let y-axis = plot-axis(lines.map(s => s.values).flatten(), ..y)
+  let position = if type(data) == dictionary { legend }
+
+  // 先确定统一字号，再在相同的文字环境下测量刻度、标题与图例。
   block(width: 100%, breakable: false, layout(area => {
-    let top-pad = 8mm
-    let left-pad = calc.max(..y-ticks.map(t => measure([#t]).width)) + 4mm
-    let width = area.width - left-pad - measure([#(x-ticks.last())]).width / 2 - 1mm
-    assert(width > 0pt, message: "绘图区宽度不足")
-    let bottom = top-pad + height
-
-    let ratio(v, ticks) = (v - ticks.first()) / (ticks.last() - ticks.first())
-    let px(x) = left-pad + width * ratio(x, x-ticks)
-    let py(y) = top-pad + height * (1 - ratio(y, y-ticks))
-    let at(x, y, body) = place(top + left, dx: x, dy: y, body)
-    let segment(a, b, pen) = at(0pt, 0pt, line(start: a, end: b, stroke: pen))
-    let legend = lines.filter(s => s.label != none)
-    block(width: 100%, height: bottom + 14mm, breakable: false, {
-      at(0pt, 0pt, text(fill: ink, weight: 600, y-label))
-      if legend.len() > 0 {
-        place(top + right, grid(
-          columns: (auto,) * legend.len(), column-gutter: 6mm,
-          ..legend.map(s => grid(
-            columns: (8mm, auto), align: horizon, column-gutter: 1.5mm,
-            line(length: 8mm, stroke: 1.6pt + s.color), text(fill: ink, s.label),
-          )),
-        ))
-      }
-      at(left-pad + (width - measure(x-label).width) / 2, bottom + 9mm, x-label)
-      for y in y-ticks {
-        let label = [#y]
-        let bounds = measure(label)
-        at(left-pad - 3mm - bounds.width, py(y) - bounds.height / 2, label)
-        segment((left-pad, py(y)), (left-pad + width, py(y)), 0.55pt + rule)
-      }
-      for x in x-ticks {
-        let label = [#x]
-        at(px(x) - measure(label).width / 2, bottom + 2.5mm, label)
-        segment((px(x), bottom), (px(x), bottom + 1mm), 0.6pt + muted)
-      }
-      segment((left-pad, bottom), (left-pad + width, bottom), 0.7pt + muted)
-      segment((left-pad, bottom), (left-pad, top-pad), 0.7pt + muted)
-
-      for s in lines {
-        let points = samples.zip(s.values).map(((x, y)) => (px(x), py(y)))
-        at(0pt, 0pt, plot-path(points, mode, s.color))
-        for x in s.marks {
-          let index = samples.position(v => v == x)
-          let y = s.values.at(index)
-          let (cx, cy) = points.at(index)
-          segment((cx, cy), (cx, bottom), (paint: s.accent, thickness: 0.7pt, dash: "dashed"))
-          at(cx - 1.4mm, cy - 1.4mm, circle(radius: 1.4mm, fill: s.accent, stroke: none))
-          let label = text(11pt, weight: 700, fill: ink)[(#x, #y)]
-          let bounds = measure(label)
-          let dx = calc.max(left-pad, calc.min(cx - bounds.width / 2, area.width - bounds.width))
-          at(dx, cy - 3mm - bounds.height, label)
-        }
-      }
-    })
+    let span = measure(block(width: frame-width), width: area.width).width
+    let scale = calc.min(span / 145mm, height / 66mm)
+    let font-size = 10pt * calc.clamp(calc.sqrt(calc.max(scale, 0)), 0.75, 1.2)
+    set text(font-size, fill: muted, number-width: "tabular")
+    set par(justify: false)
+    context {
+      let frame = plot-frame(area, (frame-width, height), x-axis, y-axis, lines, position)
+      draw-plot(frame, x-axis, y-axis, samples, lines, grid, mode)
+    }
   }))
 }
-
-/// 按给定横坐标依次计算函数值。阶梯线在后一采样点处跳变。
-#let function-plot(
-  f, samples, x-ticks: auto, y-ticks: auto, x-label: [], y-label: [],
-  mode: ":line", marks: (), color: klein-blue, highlight: amber, height: 70mm,
-) = series-plot(
-  samples, ((values: samples.map(f), color: color, marks: marks, highlight: highlight),),
-  x-ticks: x-ticks, y-ticks: y-ticks, x-label: x-label, y-label: y-label,
-  mode: mode, height: height,
-)

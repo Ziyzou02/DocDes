@@ -247,7 +247,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
   title: [基础伤害 $B$],
   x: (label: [攻击力 $A$], ticks: 20),
   y: (label: [等级 $L$], ticks: 10),
-  samples: auto, color: ":docdes", norm: ":log",
+  samples: auto, color: ":turbo", norm: ":log",
   colorbar: (ticks: (20, 50, 100, 200, 500, 1000, 2000, 6000),),
 )
 ```
@@ -269,14 +269,14 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 | 调用语法 | 低值至高值的颜色变化 | 用途 |
 | --- | --- | --- |
-| `color: ":docdes"` | 深蓝 → 紫 → 红 → 橙 → 浅黄 | 模板默认配色，图 11 采用此色带 |
+| `color: ":docdes"` | 深蓝 → 紫 → 红 → 橙 → 浅黄 | 模板默认配色 |
 | `color: ":viridis"` | 深紫 → 蓝绿 → 黄 | 展示连续变化的数值 |
 | `color: ":inferno"` | 近黑 → 紫 → 橙 → 浅黄 | 以暖色突出高值 |
 | `color: ":magma"` | 近黑 → 紫 → 粉 → 浅黄 | 以亮度区分低值区与高值区 |
 | `color: ":plasma"` | 深蓝 → 紫 → 橙 → 黄 | 以冷暖变化表示数值递增 |
 | `color: ":cividis"` | 深蓝 → 灰 → 黄 | 以亮度区分数值高低 |
 | `color: ":mako"` | 近黑 → 蓝 → 青绿 → 浅绿 | 在深色低值区突出高值 |
-| `color: ":turbo"` | 深紫 → 蓝 → 绿 → 黄 → 红 | 区分多个数值区间 |
+| `color: ":turbo"` | 深紫 → 蓝 → 绿 → 黄 → 红 | 区分多个数值区间，图 11 采用此色带 |
 | `color: ":coolwarm"` | 蓝 → 浅灰 → 红 | 以浅色标示基准值，区分两侧偏差 |
 | `color: ":icefire"` | 浅青 → 蓝 → 近黑 → 红 → 浅橙 | 以深色标示基准值，突出两端偏差 |
 | `color: ":gray"` | 黑 → 白 | 灰度印刷 |

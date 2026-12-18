@@ -998,7 +998,7 @@ $ <eq:base-damage>
   title: [基础伤害 $B$],
   x: (label: [攻击力 $A$], ticks: 20),
   y: (label: [等级 $L$], ticks: 10),
-  samples: auto, color: ":docdes", norm: ":log",
+  samples: auto, color: ":turbo", norm: ":log",
   colorbar: (ticks: (20, 50, 100, 200, 500, 1000, 2000, 6000),),
 )
 // endregion damage-map
@@ -1057,17 +1057,17 @@ $ <eq:base-damage>
 
 == 温度图参数
 
-`heatmap-des(xs, ys, f)` 在两个闭区间内计算 `f(x, y)`。每个采样点对应一个色块。@fig:damage-map 的采样数为 $171 times 99$，坐标轴的刻度间隔不影响采样密度。
+`heatmap-des(xs, ys, f)` 在横纵闭区间 `xs`、`ys` 内等距采样，以颜色表示 `f(x, y)` 的值。
 
 #let heatmap-parameters = {
   import "src/formula.typ": heat-scale, heat-palette, heat-row, heat-image
-  set text(size: 10.5pt)
+  set text(size: 11pt)
   set par(justify: false, leading: 0.55em)
 
   // 坐标轴和色标的字典字段统一缩进。
-  let field(name, default, description) = ([#h(3mm)#raw(name)], default, description)
+  let field(name, default, description) = (pad(left: 3mm, name), default, description)
   let group(name, ..rows) = grid(
-    columns: (30mm, 25mm, 1fr), column-gutter: 3mm, row-gutter: (1.5mm, 2.2mm, 3.5mm),
+    columns: (30mm, 24mm, 1fr), column-gutter: 3mm, row-gutter: (1.8mm, 2.5mm, 4mm),
     align: left + top,
     eyebrow(name), eyebrow[默认值], eyebrow[取值与作用],
     grid.cell(colspan: 3, line(length: 100%, stroke: 0.6pt + rule)),
@@ -1075,57 +1075,54 @@ $ <eq:base-damage>
   )
 
   // 以相同的输入值和色带对比三种归一化方式。
-  let norms = (":linear", ":sqrt", ":log")
-  let values = range(1, 101)
-  let palette = heat-palette(":docdes")
-  let norm-strip(norm) = {
-    let normalize = heat-scale((values,), norm, ticks: none).normalize
-    let pixels = heat-row(values, normalize, palette)
-    stack(dir: ttb, spacing: 1.6mm,
-      align(center, raw("norm: " + repr(norm), lang: "typc")),
-      heat-image(pixels, values.len(), 1, 100%, 6mm),
-    )
-  }
-
-  stack(dir: ttb, spacing: 6mm,
-    group([输入与采样],
-      ([`xs`、`ys`], [必填], [横纵坐标区间。每轴按升序给出两个端点，均参与采样。]),
-      ([`f`], [必填], [函数接收横坐标和纵坐标，返回有限数值。采样步长为小数时，函数须支持浮点输入。]),
-      ([`samples`], [`auto`],
-        [两端均为整数时逐整数采样，否则取 128 点。整数指定两轴相同的采样数，`(nx, ny)` 分别指定横纵采样数。每轴可取 `auto` 或不小于 2 的整数。]),
-    ),
-    group([标题与坐标框],
-      ([`title`], [`[]`], [标题在整图上方居中，居中范围包含坐标轴和色标。]),
-      ([`size`], [`auto`],
-        [坐标框尺寸默认为 `(100%, 94mm)`。宽度接受长度或百分比，高度为正长度。轴标题与色标另占空间。]),
-      ([`x`、`y`], [`(:)`], [横轴与纵轴的配置字典。以下六个字段对两轴均有效。]),
-      field("label", [`[]`], [轴标题。例如 `x: (label: [攻击力], ticks: 20)`。]),
-      field("position", [`":center"`], [轴标题默认居中。`":end"` 将其移至横轴右端或纵轴上端。]),
-      field("ticks", [`auto`],
-        [正数指定主刻度间隔。递增数组指定位置，首尾值须与区间端点一致。`none` 隐藏刻度线，保留数字。]),
-      field("major-ticks", [`true`], [控制主刻度线。`false` 或 `none` 隐藏主刻度线。]),
-      field("minor-ticks", [`false`],
-        [`true` 显示次刻度线，`false` 或 `none` 隐藏次刻度线。]),
-      field("minor", [`4`], [指定每个完整主刻度区间的次刻度数，或用数组指定位置。]),
-    ),
-    group([颜色映射],
-      ([`color`], [`":docdes"`],
-        [接受内置色带名、包含至少两种颜色的数组或 Typst 渐变。图面和色标共用同一色带。]),
-      ([`norm`], [`":linear"`],
-        [默认采用线性映射。`":sqrt"` 对线性归一化结果开平方，突出低值差异。`":log"` 采用对数映射，要求采样值与色标端点均为正数。下方各色带的输入值均从 1 等步长递增至 100。]),
-    ),
+  let norm-comparison = {
+    let norms = (":linear", ":sqrt", ":log")
+    let values = range(1, 101)
+    let palette = heat-palette(":docdes")
+    let norm-strip(norm) = {
+      let normalize = heat-scale((values,), norm, ticks: none).normalize
+      let pixels = heat-row(values, normalize, palette)
+      stack(dir: ttb, spacing: 1.6mm,
+        align(center, raw("norm: " + repr(norm), lang: "typc")),
+        heat-image(pixels, values.len(), 1, 100%, 6mm),
+      )
+    }
     grid(
       columns: (1fr,) * norms.len(), column-gutter: 5mm,
       ..norms.map(norm-strip),
+    )
+  }
+
+  stack(dir: ttb, spacing: 7mm,
+    group([采样与布局],
+      ([`samples`], [`auto`],
+        [端点均为整数时逐整数采样，否则取 128 点。两轴可共用一个点数或分别指定 `(nx, ny)`，每轴至少 2 点。]),
+      ([`title`], [`[]`], [标题在整图上方居中，范围包含坐标轴和色标。]),
+      ([`size`], [`auto`], [坐标框默认宽高为 `(100%, 94mm)`，不含轴标题和色标。]),
+    ),
+    group([坐标轴],
+      ([`x`、`y`], [`(:)`], [分别配置横轴与纵轴，刻度间隔不影响采样密度。]),
+      field([`label`], [`[]`], [轴标题。]),
+      field([`position`], [`":center"`], [`":end"` 将标题移至横轴右端或纵轴上端。]),
+      field([`ticks`], [`auto`],
+        [正数指定主刻度间隔，递增数组的首尾值须与区间端点一致。`none` 隐藏刻度线，保留数字。]),
+      field([`major-ticks`\ `minor-ticks`], [`true`\ `false`],
+        [分别控制主、次刻度线。`true` 显示，`false` 或 `none` 隐藏。]),
+      field([`minor`], [`4`], [每个完整主刻度区间的次刻度数，或次刻度位置数组。]),
     ),
     group([色标],
-      ([`colorbar`], [`auto`], [默认显示右侧色标，`none` 隐藏。字典支持以下三个字段。]),
-      field("label", [`[]`], [色标标题在色条正上方居中。]),
-      field("range", [`auto`],
-        [`(下限, 上限)` 限定映射范围，超出范围的值使用端点颜色。自动范围优先取刻度数组的首尾值，否则取采样极值。]),
-      field("ticks", [`auto`],
-        [正数指定原始数值的刻度间隔，递增数组指定刻度位置。`none` 同时隐藏色标刻度线和数字。]),
+      ([`colorbar`], [`auto`], [默认显示在右侧，`none` 隐藏。]),
+      field([`label`], [`[]`], [色标标题在色条上方居中。]),
+      field([`range`], [`auto`],
+        [超出 `(下限, 上限)` 的值使用端点颜色。默认取刻度数组首尾值，未指定数组时取采样极值。]),
+      field([`ticks`], [`auto`], [正数指定间隔，数组指定位置。`none` 隐藏刻度线和数字。]),
     ),
+    group([颜色映射],
+      ([`color`], [`":docdes"`], [内置色带名、至少两种颜色组成的数组或 Typst 渐变。]),
+      ([`norm`], [`":linear"`],
+        [默认线性映射。平方根映射突出低值差异。对数映射要求采样值与色标端点均为正数。下图对比同一组整数（1–100）。]),
+    ),
+    norm-comparison,
   )
 }
 

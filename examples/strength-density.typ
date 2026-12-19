@@ -1,13 +1,33 @@
 // 默认导出整幅图。--input format=a4 分页，--input format=band 导出分布带。
-#import "../src/formula.typ": density-des
+#import "../src/formula.typ": density-des, heatmap-des, density-colors
 #import "../src/theme.typ": glacier-gray, ink, muted
-#import "../manual.typ": levels, strength-values, strength-probability, strength-band
+#import "../manual.typ": levels, strength-distributions, strength-probability
 
 #set text(font: ("Times New Roman", "LXGW WenKai Lite"), lang: "zh", fill: ink)
 #set page(fill: glacier-gray, margin: 15mm, width: auto, height: auto)
 #set document(title: "Tifa · 等级与力量分布")
 
-// 每页保留所选等级的全部可达力量值，避免截断后重新归一化。
+// 两种图均保留所选等级的全部可达力量值，避免截断后重新归一化。
+#let strength-values(levels) = {
+  let scores = levels.map(L => strength-distributions.at(L - 1).keys()).flatten().map(int)
+  range(calc.min(..scores), calc.max(..scores) + 1)
+}
+
+#let strength-band = {
+  let band-levels = range(40, 71)
+  let scores = strength-values(band-levels)
+  let bounds(values) = (values.first(), values.last())
+  let cell = 3.7mm
+  heatmap-des(
+    bounds(band-levels), bounds(scores), (L, S) => 100 * strength-probability(L, S),
+    x: (label: [等级 $L$], ticks: 5),
+    y: (label: [力量 $S$], ticks: 5),
+    size: (band-levels.len() * cell, scores.len() * cell),
+    color: density-colors,
+    colorbar: (label: [概率（%）], range: (0, 40), ticks: 5),
+  )
+}
+
 #let chart(levels, paged: false) = {
   let scores = strength-values(levels)
   let cell = if paged { calc.min(14mm, 217mm / scores.len()) } else { 12mm }

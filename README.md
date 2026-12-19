@@ -58,17 +58,18 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 13 | 表 02 导入 CSV | `#let csv-table-code` |
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
 | 15 | 式（1）公式与变量、公式参数 | `#let physical-formula-code` |
-| 16 | 式（2）与式（3）攻击力成长 | `<eq:attack-growth>`、`<eq:strength-growth>` |
+| 16 | 式（2）与式（3）初始条件与递推关系 | `<eq:attack-growth>`、`<eq:strength-growth>` |
 | 16 | 式（3）的公式实现 | `#let strength-path-code` |
-| 16 | 分段成长基准转置表 | `#let strength-bands` |
+| 16 | 分段函数与区间表 | `#let strength-bands` |
 | 17 | 图 09 成长数据与绘图调用 | `#let growth-plot-code` |
 | 18 | 图 10 数据点标记与内置形状 | `#let marker-plot-code` |
-| 19 | 图 11 基础伤害温度图 | `#let damage-map-code` |
+| 19 | 图 11 二元函数采样 | `#let damage-map-code` |
 | 20 | 内置色带预览与调用语法 | `#let heatmap-swatches` |
 | 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
 | 22 | 图 12 等级与力量分布 | `#let strength-density-code` |
 | 23 | 力量分布递推、CSV 导入与概率查询 | `#let strength-probability-code` |
-| 24 | 图 13 概率分布带 | `#let strength-band-code` |
+| 24 | 从 CSV 绘制温度图 · 采样值的计算与文件结构 | `<eq:limit-gain>`、`#let tifa-divisors`、`<eq:limit-efficiency>` |
+| 25 | 图 13 坐标与颜色映射、导入与绘制 | `#let limit-map-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -256,7 +257,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
   title: [基础伤害 $B$],
   x: (label: [攻击力 $A$], ticks: 20),
   y: (label: [等级 $L$], ticks: 10),
-  samples: auto, color: ":turbo", norm: ":log",
+  samples: auto, color: ":docdes", norm: ":log",
   colorbar: (ticks: (20, 50, 100, 200, 500, 1000, 2000, 6000),),
 )
 ```
@@ -266,7 +267,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | `title` | `[]` | 整图标题在顶部居中，居中范围包含坐标轴和色标 |
 | `samples` | `auto` | 两端均为整数的轴逐整数采样，含浮点端点的轴取 128 点。整数指定两轴相同的采样数，`(nx, ny)` 分别指定横纵采样数。每轴可取 `auto` 或不小于 2 的整数 |
 | `color` | `":docdes"` | 指定预设色带、至少两种颜色组成的数组或 Typst 渐变。颜色按数值从低到高排列 |
-| `norm` | `":linear"` | 线性映射。`":sqrt"` 对线性归一化结果开平方，增强低值区分度。`":log"` 按对数映射，采样值和色标端点均须为正数 |
+| `norm` | `":linear"` | 线性映射。`":sqrt"` 对线性归一化结果开平方，增强低值区分度。`":log"` 按对数映射，采样值和色标端点均须为正数。`":rev"` 反转色带方向 |
 | `colorbar` | `auto` | 自动显示色标。字典配置标题、范围和刻度，`none` 隐藏色标并释放右侧空间 |
 | `size` | `auto` | 坐标框默认尺寸为 `(100%, 94mm)`，宽度和高度与 `plot-des` 的设置方式相同 |
 
@@ -285,7 +286,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | `color: ":plasma"` | 深蓝 → 紫 → 橙 → 黄 | 以冷暖变化表示数值递增 |
 | `color: ":cividis"` | 深蓝 → 灰 → 黄 | 以亮度区分数值高低 |
 | `color: ":mako"` | 近黑 → 蓝 → 青绿 → 浅绿 | 在深色低值区突出高值 |
-| `color: ":turbo"` | 深紫 → 蓝 → 绿 → 黄 → 红 | 区分多个数值区间，图 11 采用此色带 |
+| `color: ":turbo"` | 深紫 → 蓝 → 绿 → 黄 → 红 | 区分多个数值区间 |
 | `color: ":coolwarm"` | 蓝 → 浅灰 → 红 | 以浅色标示基准值，区分两侧偏差 |
 | `color: ":icefire"` | 浅青 → 蓝 → 近黑 → 红 → 浅橙 | 以深色标示基准值，突出两端偏差 |
 | `color: ":gray"` | 黑 → 白 | 灰度印刷 |
@@ -293,6 +294,8 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 发散色带的中间色对应归一化后的 0.5。在线性映射下，`colorbar: (range: (-100, 100),)` 将零值置于色带中心。
 
 #### 色标设置
+
+`norm: ":rev"` 等价于 `norm: (":linear", ":rev")`。平方根映射和对数映射分别使用 `norm: (":sqrt", ":rev")` 和 `norm: (":log", ":rev")`。图面与色标同步反转颜色，刻度数值及位置保持不变。`colorbar: none` 隐藏色标时，图面仍使用反向色带。
 
 | `colorbar` 字段 | 默认值 | 作用 |
 | --- | --- | --- |
@@ -329,8 +332,6 @@ python tools/export_strength.py --check
 
 `x` 和 `y` 指定轴标题，`cell` 指定方格边长。
 
-第 24 页的图 13 将同一份 CSV 中的概率换算为百分数，再由 `heatmap-des` 按图 12 的 `density-colors` 色带绘制。色标范围为 0% 至 40%，刻度间隔为 5 个百分点。`range(40, 71)` 选取 40 至 70 级，`strength-values(levels)` 根据所选等级的非零概率确定力量范围为 57 至 85。绘图区共 31 列、29 行，方格边长为 3.7 mm。
-
 [独立示例](examples/strength-density.typ) 支持导出 40 至 70 级的概率分布带（`band`）、含逐格百分比的全等级图（默认）或每页 11 个等级的 A4 分页图（`a4`）。
 
 ```sh
@@ -338,6 +339,12 @@ typst compile --root . --input format=band --ppi 160 examples/strength-density.t
 typst compile --root . examples/strength-density.typ build/strength-density.pdf
 typst compile --root . --input format=a4 examples/strength-density.typ build/strength-density-a4.pdf
 ```
+
+### 从 CSV 绘制温度图
+
+正文第 24–25 页以 [limit-gain.csv](data/limit-gain.csv) 为例，介绍从 CSV 绘制温度图的过程。第 24 页说明采样值的计算与文件结构，第 25 页展示图 13 和完整的导入与绘图代码。
+
+`csv(..., row-type: dictionary)` 以首行的列名为键读取记录。样例以首列 `n` 的值建立行索引。`heatmap-des` 在整数坐标上调用 `efficiency(d, n)`，按受击次数 `n`（1 至 8 次）和单次伤害百分数 `d`（1 至 12）查找槽值，再换算为百分比。横坐标 `10` 表示单次伤害占最大 HP 的 10%。图 13 采用 `":mako"` 色带，`norm: ":rev"` 使较高的积累效率对应较深的颜色。
 
 ## 新建策划书
 
@@ -384,7 +391,9 @@ DocDes/
 ├── AGENTS.md              手册用语、标题及样例规范
 ├── manual.typ             示意图手册入口、图注和示例
 ├── data/
-│   └── vek-advanced.csv   CSV 导入样例数据
+│   ├── vek-advanced.csv   表格数据
+│   ├── strength.csv       力量分布
+│   └── limit-gain.csv     积累效率温度图的槽值矩阵
 ├── src/
 │   ├── docdes.typ         页眉页脚、排版规则、封面和目录
 │   ├── flowchart.typ      圆角节点、箭头、条件分支和 Game Loop
@@ -399,10 +408,11 @@ DocDes/
 │   ├── map/               2D 地图示例的透明 SVG 图标
 │   └── scale/             分段刻度的 SVG 与 PNG 图标
 └── examples/
-    └── game-figures.typ   游戏策划插图示例
+    ├── game-figures.typ   游戏策划插图示例
+    └── strength-density.typ 力量分布独立导出示例
 ```
 
-编译手册需要 `src/`、`assets/docdes.svg`、`assets/map/` 和 `data/vek-advanced.csv`。手册中的示例直接写在 [manual.typ](manual.typ) 里。额外的游戏策划插图可参考 [game-figures.typ](examples/game-figures.typ)。
+编译手册需要 `src/`、`assets/docdes.svg`、`assets/map/` 和 `data/` 下的 CSV 文件。手册中的示例直接写在 [manual.typ](manual.typ) 里。额外的游戏策划插图可参考 [game-figures.typ](examples/game-figures.typ)。
 
 ## Typst 官方文档
 

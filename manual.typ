@@ -13,7 +13,8 @@
 )
 
 // 源码和 CSV 预览统一换行符，兼容 Windows 与 Unix 文件。
-#let file-lines(path) = read(path).replace("\r\n", "\n").split("\n")
+#let file-text(path) = read(path).replace("\r\n", "\n")
+#let file-lines(path) = file-text(path).split("\n")
 #let source-lines = file-lines("manual.typ")
 
 // 一次索引所有区段标记，避免每个代码块重复扫描整个手册。
@@ -226,7 +227,7 @@
 
 #eyebrow[样例  /  灭尽龙  /  近身行动]
 
-条件分支根据判断结果确定执行路径。@fig:attack-branch 根据灭尽龙是否发怒及其与目标的距离选择动作。各路径在“收招”节点汇合，再返回“战斗常态”。
+条件分支根据判断结果确定执行路径。@fig:attack-branch 以简化的近身策略为例，按怒态和目标距离选择动作。各路径在“收招”节点汇合，再返回“战斗常态”。
 
 #let nergigante-ai-code = example-code("nergigante-ai", size: 8.5pt, leading: 0.35em)
 #diagram[灭尽龙的近身动作选择。蓝色表示普通状态，红色表示发怒状态。][
@@ -296,7 +297,7 @@
 #let combat-tree = behavior-tree(root)
 // endregion combat-tree
 
-#diagram[灭尽龙的战斗决策。四个分支按优先级从上到下排列，紫色节点“拍击后续”在 @fig:follow-up 中展开。][#combat-tree] <fig:combat-tree>
+#diagram[灭尽龙的战斗决策示意。四个分支按优先级从上到下排列，紫色节点“拍击后续”在 @fig:follow-up 中展开。][#combat-tree] <fig:combat-tree>
 
 #v(4mm)
 #grid(
@@ -449,11 +450,20 @@
 
 #eyebrow[样例  /  《陷阵之志》  /  单位分布]
 
-`overlay` 指定与底图尺寸相同的叠加层，`.` 表示该层的空位。@fig:unit-map 沿用 @fig:terrain-map 的地形。单位从 C4 移至 D4 后，C4 显示底层的平原。
+`overlay` 指定与底图尺寸相同的叠加层，`.` 表示该层的空位。@fig:unit-map 在 @fig:terrain-map 的地形上叠加单位。若将机甲从 C4 移至 D4，C4 将重新显示平原。
 
-// region unit-map
+#let tile-stack-code = example-code("tile-stack", size: 8.5pt, leading: 0.35em)
+// region tile-stack
+#import "src/map-2d.typ": map2d
 #let mech = image("assets/map/mech.svg")
 #let enemy = image("assets/map/enemy.svg")
+#let tiles = map2d((
+  "A": image("assets/map/mountain.svg") + mech,
+  "V": image("assets/map/forest.svg") + enemy,
+), ("AV",), axes: false)
+// endregion tile-stack
+
+// region unit-map
 #let units = (
   "........",
   "..V.....",
@@ -475,19 +485,9 @@
 
 === 单元格内的图像叠加
 
-`+` 左侧的图像位于下层，右侧的图像位于上层。样例中的单位图标覆盖在地形图标上方。
+`+` 左侧的图像位于下层，右侧的图像位于上层。`#tiles` 输出右侧的两个单元格。
 
-#let tile-stack-code = example-code("tile-stack", size: auto)
-#grid(columns: (1fr, 40mm), align: horizon, column-gutter: 3mm, [
-  #tile-stack-code
-], [
-  // region tile-stack
-  #map2d((
-    "A": image("assets/map/mountain.svg") + mech,
-    "V": image("assets/map/forest.svg") + enemy,
-  ), ("AV",), axes: false)
-  // endregion tile-stack
-])
+#grid(columns: (1fr, 40mm), align: horizon, column-gutter: 3mm, tile-stack-code, tiles)
 
 #pagebreak(weak: true)
 == 表格排版
@@ -808,9 +808,9 @@ $ <eq:physical-damage>],
 
 == 递推公式
 
-=== 攻击力成长
+=== 初始条件与递推关系
 
-#eyebrow[《最终幻想 VII》 / Tifa]#footnote[样例仅计入自然成长与武器攻击力加成。]
+#eyebrow[样例  /  《最终幻想 VII》  /  Tifa 的属性成长]#footnote[样例仅计入自然成长与武器攻击力加成。]
 
 角色在 $L$ 级时的攻击力 $A_L$ 等于力量 $S_L$ 与武器攻击力加成 $W_L$ 之和。
 
@@ -861,7 +861,7 @@ $ <eq:strength-growth>
 
 #strength-path-code
 
-=== 分段成长基准
+=== 分段函数与区间表
 
 #table-des(
   (align(center)[等级区间], align(center)[$G(L)$]),
@@ -981,9 +981,9 @@ $ <eq:strength-growth>
 
 == 温度图
 
-=== 基础伤害
+=== 二元函数采样
 
-@eq:physical-damage 中，角色的攻击力 $A$ 和等级 $L$ 决定基础伤害 $B$。
+`heatmap-des` 用颜色表示二元函数的值。样例取 @eq:physical-damage 中的基础伤害项。
 
 $
   B(A,L) = A + floor((A + L) / 2^5) floor((A L) / 2^5)
@@ -1001,7 +1001,7 @@ $ <eq:base-damage>
   title: [基础伤害 $B$],
   x: (label: [攻击力 $A$], ticks: 20),
   y: (label: [等级 $L$], ticks: 10),
-  samples: auto, color: ":turbo", norm: ":log",
+  samples: auto, color: ":docdes", norm: ":log",
   colorbar: (ticks: (20, 50, 100, 200, 500, 1000, 2000, 6000),),
 )
 // endregion damage-map
@@ -1020,7 +1020,7 @@ $ <eq:base-damage>
 
 == 内置色带
 
-`heatmap-des` 的 `color` 参数同时指定图面和色标的配色，默认值为 `":docdes"`。各色带从左至右对应的归一化数值由 0 递增至 1。
+`heatmap-des` 的 `color` 参数同时指定图面和色标的配色，默认值为 `":docdes"`。下列色带按默认方向从低值到高值排列。
 
 #let heatmap-swatches = {
   import "src/formula.typ": heat-colors, heat-palette, heat-image
@@ -1077,14 +1077,14 @@ $ <eq:base-damage>
     ..rows.pos().flatten(),
   )
 
-  // 以相同的输入值和色带对比三种归一化方式。
+  // 以相同的输入值和色带对比归一化方式及色带方向。
   let norm-comparison = {
-    let norms = (":linear", ":sqrt", ":log")
+    let norms = (":linear", ":sqrt", ":log", ":rev")
     let values = range(1, 101)
-    let palette = heat-palette(":docdes")
     let norm-strip(norm) = {
-      let normalize = heat-scale((values,), norm, ticks: none).normalize
-      let pixels = heat-row(values, normalize, palette)
+      let bar = heat-scale((values,), norm, ticks: none)
+      let palette = heat-palette(":docdes", reverse: bar.reverse)
+      let pixels = heat-row(values, bar.normalize, palette)
       stack(dir: ttb, spacing: 1.6mm,
         align(center, raw("norm: " + repr(norm), lang: "typc")),
         heat-image(pixels, values.len(), 1, 100%, 6mm),
@@ -1123,7 +1123,7 @@ $ <eq:base-damage>
     group([颜色映射],
       ([`color`], [`":docdes"`], [内置色带名、至少两种颜色组成的数组或 Typst 渐变。]),
       ([`norm`], [`":linear"`],
-        [默认线性映射。平方根映射突出低值差异。对数映射要求采样值与色标端点均为正数。下图对比同一组整数（1–100）。]),
+        [平方根映射突出低值差异。对数映射要求采样值与色标端点均为正数。`":rev"` 反转色带，刻度位置不变。与对数映射组合时取 `(":log", ":rev")`。]),
     ),
     norm-comparison,
   )
@@ -1202,7 +1202,7 @@ $ <eq:base-damage>
 
 === 计算、导入与查询
 
-导出脚本调用 `compute-strength` 生成各级的概率分布。手册编译时直接读取 CSV。
+`compute-strength` 复用 @eq:strength-growth 对应的 `strength-targets` 和 `strength-step`。导出脚本调用该函数生成 CSV，手册编译时直接读取文件。
 
 #strength-probability-code
 
@@ -1238,38 +1238,80 @@ $ <eq:base-damage>
 
 #pagebreak(weak: true)
 
-=== 概率分布
+== 从 CSV 绘制温度图
 
-`heatmap-des` 以颜色表示各采样点的概率。相邻方格紧密排列，形成分布带。
+`csv` 读取行列数据，`heatmap-des` 按采样函数返回的数值为方格着色。对于首行和首列分别标记横、纵坐标的文件，采样函数可直接按坐标查表。
 
-#let strength-band-code = example-code("strength-band", size: 8.5pt, leading: 0.36em)
-// region strength-band
-#import "src/formula.typ": heatmap-des, density-colors
-#let strength-values(levels) = {
-  let rows = levels.map(L => strength-distributions.at(L - 1))
-  let scores = rows.map(row => row.keys()).flatten().map(int)
-  range(calc.min(..scores), calc.max(..scores) + 1)
+#eyebrow[样例  /  《最终幻想 VII》  /  Tifa 的极限槽]
+
+=== 采样值的计算
+
+样例以单次伤害 $D_i$ 占最大 HP 的比例 $d_i = D_i \/ H_max$ 为横坐标，以受击次数 $n_i$ 为纵坐标。每组数据均从空槽开始，连续 $n_i$ 次受击的伤害相同。
+
+#formula([$
+  Delta G = min {
+    G_max - G, floor(2^(8 + s) / K(c, ell) floor(300 d_i))
+  }
+$ <eq:limit-gain>],
+  terms: (
+    ($Delta G$, [单次受击的槽值增量]), ($G$, [受击前的槽值]), ($G_max$, [满槽值（255）]),
+    ($c$, [角色编号]), ($ell$, [极限技等级]), ($s$, [状态修正指数]),
+  ),
+)
+
+积累除数 $K(c, ell)$ 由角色和极限技等级共同决定。下表列出 Tifa 各极限技等级对应的 $K$ 值。
+
+#let tifa-divisors = (120, 334, 509, 566)
+#table-des(
+  (align(center)[极限技等级 $ell$], align(center)[$K("Tifa", ell)$]),
+  tifa-divisors.enumerate().map(((i, k)) => (i + 1, k)),
+  transpose: true, widths: (40mm, 1fr, 1fr, 1fr, 1fr),
+  column-fill: (rgb("#e0ebfc"), none),
+)
+
+悲伤、正常和愤怒状态下，$s$ 分别取 $-1$、$0$ 和 $1$。样例采用正常状态和 1 级极限技，即 $s = 0$、$K = 120$。积累效率 $eta$ 为累计槽值与满槽值之比。
+
+$
+  eta(d_i, n_i) = min {1, n_i / G_max floor(2^8 / 120 floor(300 d_i))}.
+$ <eq:limit-efficiency>
+
+=== CSV 文件结构
+
+`data/limit-gain.csv` 的首列 `n` 记录受击次数，其余列名表示单次伤害的百分数。各行的槽值按 @eq:limit-gain 逐次累加，达到 255 后保持不变。
+
+#raw(file-text("data/limit-gain.csv").trim(), block: true)
+
+#pagebreak(weak: true)
+
+=== 坐标与颜色映射
+
+横轴以百分数表示单次伤害占最大 HP 的比例，横坐标 `10` 对应 $d_i = 0.10$。纵轴表示受击次数。每个方格对应 CSV 中的一个槽值，颜色按 @eq:limit-efficiency 表示积累效率。
+
+#let limit-map-code = example-code("limit-map", leading: 0.42em)
+// region limit-map
+#import "src/formula.typ": heatmap-des
+#let rows = csv("data/limit-gain.csv", row-type: dictionary)
+#let gains = rows.map(row => (row.n, row)).to-dict()
+
+#let efficiency(d, n) = {
+  let gain = int(gains.at(str(n)).at(str(d)))
+  100 * gain / 255
 }
 
-#let strength-band = {
-  let levels = range(40, 71)
-  let scores = strength-values(levels)
-  let bounds(values) = (values.first(), values.last())
-  let cell = 3.7mm
-  heatmap-des(
-    bounds(levels), bounds(scores), (L, S) => 100 * strength-probability(L, S),
-    x: (label: [等级 $L$], ticks: 5),
-    y: (label: [力量 $S$], ticks: 5),
-    size: (levels.len() * cell, scores.len() * cell), color: density-colors,
-    colorbar: (label: [概率（%）], range: (0, 40), ticks: 5),
-  )
-}
-// endregion strength-band
+#let limit-map = heatmap-des(
+  (1, 12), (1, 8), efficiency,
+  x: (label: [$d_i$（%）], ticks: 1),
+  y: (label: [$n_i$], ticks: 1, position: ":center"),
+  title: [效率 $eta$（%）],
+  colorbar: (range: (0, 100), ticks: 20),
+  color: ":mako", norm: ":rev", size: (80%, 70mm),
+)
+// endregion limit-map
 
-#diagram[Tifa 在 40 至 70 级的力量分布。每列对应一个等级，色带的纵向宽度反映力量的分散程度。][#strength-band] <fig:strength-band>
+#diagram[Tifa 的极限槽积累效率。][#limit-map] <fig:limit-map>
 
+=== 导入与绘制
 
+`row-type: dictionary` 将首行解析为列名，其余各行读为字典。`gains` 以受击次数为行索引。`efficiency` 将坐标转为字符串查表，再将槽值换算为百分数。`#limit-map` 输出 @fig:limit-map。
 
-`range(40, 71)` 选取 40 至 70 级。`strength-values` 根据 CSV 中的非零概率确定力量范围为 57 至 85。绘图区共 31 列、29 行，方格边长 `cell` 为 3.7 mm。
-
-#strength-band-code
+#limit-map-code

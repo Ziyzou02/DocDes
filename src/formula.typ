@@ -549,8 +549,8 @@
   gray: (black, white),
 )
 
-// 图面和色标共用按低值至高值排列的 RGB 色阶。
-#let heat-palette(spec) = {
+// 图面和色标共用同一组色阶。反转颜色不改变刻度的位置。
+#let heat-palette(spec, reverse: false) = {
   if type(spec) == str {
     let name = spec.trim(":", at: start, repeat: false)
     assert(spec.starts-with(":") and name in heat-colors, message: "未知的温度图配色 " + repr(spec))
@@ -564,10 +564,11 @@
   }
   assert(type(spec) == gradient, message: "color 须为预设色带、颜色数组或渐变")
   let levels = 256
-  range(levels).map(i => {
+  let palette = range(levels).map(i => {
     let c = rgb(spec.sample(i / (levels - 1) * 100%))
     c.components().slice(0, 3).map(v => int(calc.round(v / 100% * 255)))
   })
+  if reverse { palette.rev() } else { palette }
 }
 
 #let heat-image(pixels, cols, rows, width, height) = image(
@@ -620,24 +621,37 @@
   (..positions, high)
 }
 
+// 归一化方式与色带方向分别解析。单独使用 :rev 时沿用线性映射。
+#let heat-norm(spec) = {
+  if spec == ":rev" { return (":linear", true) }
+  let reverse = type(spec) == array
+  if reverse {
+    assert(spec.len() == 2 and spec.last() == ":rev",
+      message: "norm 数组须为 (映射方式, \":rev\")")
+  }
+  let mode = if reverse { spec.first() } else { spec }
+  assert(mode in (":linear", ":sqrt", ":log"),
+    message: "norm 支持 \":linear\"、\":sqrt\"、\":log\" 和反向色带标记 \":rev\"")
+  (mode, reverse)
+}
+
 // 颜色和刻度共用同一个归一化函数，刻度文字始终显示原始数值。
 #let heat-scale(data, norm, range: auto, ticks: auto, label: []) = {
-  assert(norm in (":linear", ":sqrt", ":log"), message: "norm 须为 \":linear\"、\":sqrt\" 或 \":log\"")
-  let (low, high) = heat-range(data, range, ticks, norm)
-  if norm == ":log" {
-    assert(low > 0 and data.all(row => row.all(v => v > 0)), message: "对数色标的范围和采样值须为正数")
-  }
+  let (mode, reverse) = heat-norm(norm)
+  let (low, high) = heat-range(data, range, ticks, mode)
   let span = high - low
-  let normalize = if norm == ":log" {
+  let normalize = if mode == ":log" {
+    assert(low > 0 and data.all(row => row.all(v => v > 0)), message: "对数色标的范围和采样值须为正数")
     let start = calc.log(low)
     let width = calc.log(high) - start
     v => (calc.log(v) - start) / width
-  } else if norm == ":sqrt" {
+  } else if mode == ":sqrt" {
     v => calc.sqrt((v - low) / span)
   } else { v => (v - low) / span }
 
   (
-    label: label, ticks: heat-ticks(low, high, ticks, norm, normalize),
+    label: label, reverse: reverse,
+    ticks: heat-ticks(low, high, ticks, mode, normalize),
     normalize: v => normalize(calc.clamp(v, low, high)),
   )
 }
@@ -705,11 +719,11 @@
 
   assert(type(colorbar) == dictionary or colorbar in (auto, none), message: "colorbar 须为 auto、字典或 none")
   let options = if type(colorbar) == dictionary { colorbar } else { (:) }
-  let palette = heat-palette(color)
   let data = rows.points.rev().map(j => cols.points.map(i => f(i, j)))
   assert(data.all(row => row.all(v => type(v) in (int, float) and calc.abs(v) < float.inf)),
     message: "温度图采样函数须返回有限数值")
   let bar = heat-scale(data, norm, ..options)
+  let palette = heat-palette(color, reverse: bar.reverse)
   let pixels = data.map(row => heat-row(row, bar.normalize, palette))
   let visible-bar = if colorbar != none { bar }
 

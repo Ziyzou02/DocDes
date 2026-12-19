@@ -1238,7 +1238,7 @@ $ <eq:base-damage>
 
 #pagebreak(weak: true)
 
-=== 概率分布带
+=== 概率分布
 
 `heatmap-des` 以颜色表示各采样点的概率。相邻方格紧密排列，形成分布带。
 
@@ -1252,23 +1252,24 @@ $ <eq:base-damage>
 }
 
 #let strength-band = {
+  let levels = range(40, 71)
   let scores = strength-values(levels)
   let bounds(values) = (values.first(), values.last())
-  let cell = 1.2mm
+  let cell = 3.7mm
   heatmap-des(
     bounds(levels), bounds(scores), (L, S) => 100 * strength-probability(L, S),
-    x: (label: [等级 $L$], ticks: 10),
-    y: (label: [力量 $S$], ticks: 10),
+    x: (label: [等级 $L$], ticks: 5),
+    y: (label: [力量 $S$], ticks: 5),
     size: (levels.len() * cell, scores.len() * cell), color: density-colors,
-    colorbar: (label: [概率（%）], range: (0, 100), ticks: 10),
+    colorbar: (label: [概率（%）], range: (0, 40), ticks: 5),
   )
 }
 // endregion strength-band
 
-#diagram[Tifa 在 1 至 99 级的力量分布。每列对应一个等级，色带的纵向宽度反映力量的分散程度。][#strength-band] <fig:strength-band>
+#diagram[Tifa 在 40 至 70 级的力量分布。每列对应一个等级，色带的纵向宽度反映力量的分散程度。][#strength-band] <fig:strength-band>
 
-@fig:strength-density 对应右上角的 $11 times 11$ 个方格。99 级时，力量为 94 的概率最高，约为 #density-percent(strength-probability(99, 94))。
 
-`levels` 沿用 @fig:growth-plot 的等级序列。`strength-values` 根据 CSV 中的非零概率确定力量范围。图中共有 99 列、86 行，方格边长 `cell` 为 1.2 mm。
+
+`range(40, 71)` 选取 40 至 70 级。`strength-values` 根据 CSV 中的非零概率确定力量范围为 57 至 85。绘图区共 31 列、29 行，方格边长 `cell` 为 3.7 mm。
 
 #strength-band-code

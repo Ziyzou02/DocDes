@@ -68,7 +68,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
 | 22 | 图 12 等级与力量分布 | `#let strength-density-code` |
 | 23 | 力量分布递推、CSV 导入与概率查询 | `#let strength-probability-code` |
-| 24 | 图 13 全等级概率分布带 | `#let strength-band-code` |
+| 24 | 图 13 概率分布带 | `#let strength-band-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -329,9 +329,9 @@ python tools/export_strength.py --check
 
 `x` 和 `y` 指定轴标题，`cell` 指定方格边长。
 
-第 24 页的图 13 将同一份 CSV 中的概率换算为百分数，再由 `heatmap-des` 按图 12 的 `density-colors` 色带绘制。`strength-values(levels)` 根据所选等级的非零概率确定力量范围。全图覆盖 1 至 99 级，共 99 列、86 行，方格边长为 1.2 mm。图 12 对应右上角的 11 × 11 个方格。
+第 24 页的图 13 将同一份 CSV 中的概率换算为百分数，再由 `heatmap-des` 按图 12 的 `density-colors` 色带绘制。色标范围为 0% 至 40%，刻度间隔为 5 个百分点。`range(40, 71)` 选取 40 至 70 级，`strength-values(levels)` 根据所选等级的非零概率确定力量范围为 57 至 85。绘图区共 31 列、29 行，方格边长为 3.7 mm。
 
-[全等级示例](examples/strength-density.typ) 支持导出概率分布带（`band`）、含逐格百分比的整幅图（默认）或每页 11 个等级的 A4 分页图（`a4`）。
+[独立示例](examples/strength-density.typ) 支持导出 40 至 70 级的概率分布带（`band`）、含逐格百分比的全等级图（默认）或每页 11 个等级的 A4 分页图（`a4`）。
 
 ```sh
 typst compile --root . --input format=band --ppi 160 examples/strength-density.typ build/strength-band.png

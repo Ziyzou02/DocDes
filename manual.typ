@@ -162,7 +162,7 @@
   ))
   let dashed-lines = (
     (line-sample(edge("a", "b", dashed: true)),
-     "edge(\"a\", \"b\", dashed: true)", [改用虚线（默认实线）]),
+     "edge(\"a\", \"b\", dashed: true)", [虚线（默认为实线）]),
     (line-sample(branch("a", "b", [达标])),
      "branch(\"a\", \"b\", [达标])", [虚线中间标注分支条件]),
   )
@@ -320,9 +320,9 @@
   )
   let composites = (
     (sample(root), "selector([战斗决策], ..branches)",
-     [当前项失败时尝试下一项，任一项成功即返回成功。]),
+     [子节点失败时检查下一项，任一子节点成功即返回成功。]),
     (sample(branches.at(2)), "sequence([近身攻击], ..steps)",
-     [当前项成功时执行下一项，任一项失败即返回失败。]),
+     [子节点成功时执行下一项，任一子节点失败即返回失败。]),
   )
   let leaves = (
     (sample(steps.at(0)), "condition[目标在近处]",
@@ -786,7 +786,7 @@ $ <eq:physical-damage>],
 )
 // endregion physical-formula
 
-=== 源码
+=== 公式调用
 
 #physical-formula-code
 
@@ -818,7 +818,7 @@ $
   A_L = S_L + W_L, quad S_1 = 11
 $ <eq:attack-growth>
 
-升至 $L$ 级时，系统按目标等级选取力量基准值 $G(L)$，并随机抽取整数 $U_L in \{1, dots, 8\}$。
+样例模型按目标等级 $L$ 确定力量基准值 $G(L)$，并随机抽取整数 $U_L in \{1, dots, 8\}$。
 
 $
   S_L = S_(L-1) + min(3, max(0, floor(
@@ -828,7 +828,7 @@ $ <eq:strength-growth>
 
 差值 $G(L) - S_(L-1)$ 形成负反馈，减小随机波动对力量成长的影响。
 
-=== 公式实现
+=== 递推函数实现
 
 #let strength-path-code = example-code("strength-path", size: 10pt)
 // region strength-path
@@ -1006,7 +1006,7 @@ $ <eq:base-damage>
 )
 // endregion damage-map
 
-皮革手套和高级之心分别提供 13 点和 99 点攻击力。根据 @fig:growth-plot，1–99 级的攻击力范围约为 $A_L in [#(attacks.first()), #(attacks.last())]$。
+样例采用皮革手套和高级之心的攻击力加成，分别为 13 点和 99 点。根据 @fig:growth-plot 的力量数据，1–99 级的攻击力范围约为 $A_L in [#(attacks.first()), #(attacks.last())]$。
 
 #diagram[基础伤害随攻击力和等级的变化。颜色按对数尺度映射。][#damage-map] <fig:damage-map>
 
@@ -1198,7 +1198,7 @@ $ <eq:base-damage>
 
 `data/strength.csv` 的首列为等级，其余 86 列记录力量值 11 至 96 的概率。
 
-1 级时，力量固定为 11。每次升级时，当前力量值的概率 $p$ 由 8 条等可能的路径均分，每条路径分得 $p/8$。到达同一力量值的路径概率相加。
+样例设定 1 级时的力量为 11。每步递推将当前力量值的概率 $p$ 均分至 8 条路径，每条路径的概率为 $p\/8$。到达同一力量值的路径概率相加。
 
 === 计算、导入与查询
 
@@ -1208,9 +1208,9 @@ $ <eq:base-damage>
 
 `strength-probability(L, S)` 查询 $L$ 级时力量为 $S$ 的概率。未记录的力量值返回 0。
 
-=== 单次升级
+=== 单步概率分配
 
-升至 2 级时，$G(2) = 12$。将 $S_1 = 11$ 代入 @eq:strength-growth，得到 $S_2 = 11 + floor(U_2 / 3)$。
+首步递推将 $S_1 = 11$ 和 $G(2) = 12$ 代入 @eq:strength-growth，得到 $S_2 = 11 + floor(U_2 / 3)$。
 
 #import "src/formula.typ": density-percent
 #{
@@ -1238,15 +1238,15 @@ $ <eq:base-damage>
 
 #pagebreak(weak: true)
 
-== 从 CSV 绘制温度图
+== CSV 接口
 
-`csv` 读取行列数据，`heatmap-des` 按采样函数返回的数值为方格着色。对于首行和首列分别标记横、纵坐标的文件，采样函数可直接按坐标查表。
+`csv` 读取数据矩阵。首行和首列分别标记横、纵坐标时，采样函数可按坐标查表。`heatmap-des` 根据采样函数的返回值为方格着色。
 
 #eyebrow[样例  /  《最终幻想 VII》  /  Tifa 的极限槽]
 
 === 采样值的计算
 
-样例以单次伤害 $D_i$ 占最大 HP 的比例 $d_i = D_i \/ H_max$ 为横坐标，以受击次数 $n_i$ 为纵坐标。每组数据均从空槽开始，连续 $n_i$ 次受击的伤害相同。
+横坐标为单次伤害 $D_i$ 占最大 HP 的比例 $d_i = D_i \/ H_max$，纵坐标为受击次数 $n_i$。样例假设初始槽值为 0，连续 $n_i$ 次受击的伤害相同。
 
 #formula([$
   Delta G = min {

@@ -57,9 +57,9 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 12 | 表格转置与自定义配色 | `#let compare-hp-code` |
 | 13 | 表 02 导入 CSV | `#let csv-table-code` |
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
-| 15 | 式（1）公式与变量、公式参数 | `#let physical-formula-code` |
+| 15 | 式（1）公式调用与公式参数 | `#let physical-formula-code` |
 | 16 | 式（2）与式（3）初始条件与递推关系 | `<eq:attack-growth>`、`<eq:strength-growth>` |
-| 16 | 式（3）的公式实现 | `#let strength-path-code` |
+| 16 | 式（3）的递推函数实现 | `#let strength-path-code` |
 | 16 | 分段函数与区间表 | `#let strength-bands` |
 | 17 | 图 09 成长数据与绘图调用 | `#let growth-plot-code` |
 | 18 | 图 10 数据点标记与内置形状 | `#let marker-plot-code` |
@@ -67,8 +67,8 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 20 | 内置色带预览与调用语法 | `#let heatmap-swatches` |
 | 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
 | 22 | 图 12 等级与力量分布 | `#let strength-density-code` |
-| 23 | 力量分布递推、CSV 导入与概率查询 | `#let strength-probability-code` |
-| 24 | 从 CSV 绘制温度图 · 采样值的计算与文件结构 | `<eq:limit-gain>`、`#let tifa-divisors`、`<eq:limit-efficiency>` |
+| 23 | 概率递推、CSV 导入与单步概率分配 | `#let strength-probability-code`、`=== 单步概率分配` |
+| 24 | CSV 接口 · 采样值的计算与文件结构 | `<eq:limit-gain>`、`#let tifa-divisors`、`<eq:limit-efficiency>` |
 | 25 | 图 13 坐标与颜色映射、导入与绘制 | `#let limit-map-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
@@ -88,7 +88,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 调用代码位于 [manual.typ](manual.typ) 的 `combat-tree` 和 `follow-up` 区段。
 
-- `selector` 按顺序检查子节点，当前子节点失败时检查下一项。`sequence` 仅在当前子节点成功后执行下一项。两者均支持嵌套。
+- `selector` 表示选择节点，当前子节点失败时继续检查下一子节点。`sequence` 表示顺序节点，仅在当前子节点成功后执行下一子节点。两者均支持嵌套。
 - `condition` 表示条件，`action` 表示动作，`subtree` 在主树中标记单独绘制的分支。子树的根节点类型由分支内部的决策逻辑决定。
 - `focus` 从根节点起逐层指定子节点序号，序号从 1 开始。图 05 中的 `(1, 3)` 高亮“追加横扫”。`highlight` 控制高亮颜色。组件按指定路径绘图，不执行决策逻辑。
 - `node-width`、`level-gap`、`row-gap` 和 `font-size` 控制节点宽度、层间距、行距和字号。超过 `width` 时整图等比缩小。整棵树保持在同一页，较大的树可按子树拆图。
@@ -97,7 +97,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 [地图组件](src/map-2d.typ) 使用 Typst 原生表格。`map2d(映射字典, 地图行)` 接收字符映射和等长字符串数组，每个字符对应一个单元格。手册正文第 8–9 页展示网格布局和底色叠加，源码位于 [manual.typ](manual.typ) 的 `terrain-map` 和 `map-layers` 区段。
 
-- `.` 默认透明，可自行覆盖。其他字符需要在字典中定义。纯色支持 `blue`、`":blue"` 和 `rgb("#FDF6E3")`，也可以传入 Typst 渐变。
+- `.` 默认表示透明单元格，支持通过映射字典重新定义。其他字符须在字典中定义。单元格支持纯色和 Typst 渐变，纯色可用 `blue`、`":blue"` 或 `rgb("#FDF6E3")` 表示。
 - 透明 PNG 和 SVG 可直接用 `image(...)`。叠加预设底色写作 `image(...) + ":red"`，保留引号。通用写法为 `(image(...), 底色)`，例如 `(image("assets/map/forest.svg"), red)`。底色只在透明区域和图片留白处可见。
 - `cell-size` 默认 18mm，地图过宽时自动缩小。图片默认按 `fit: ":contain"` 完整显示，也可用 `":cover"` 裁切铺满。
 - 左上角为 A1，`axes: false` 隐藏坐标。图例默认关闭，`legend: true` 显示实际用到的字符，传入名称字典可自定顺序和标签。
@@ -161,7 +161,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 函数 | 按顺序对每个横坐标求值，例如 `#plot-des(range(1, 100), x => x * x)` |
 | 字典 | 每个键为图例文字，值为数组或函数。各曲线按键的插入顺序绘制 |
 
-单条曲线默认不显示图例。含一个键值对的字典可为单条曲线指定图例。以下示例用带红色圆点的蓝色实线表示观测值，用琥珀橙虚线表示参考值。观测值只需传入一次。
+单条曲线默认不显示图例。含一个键值对的字典可为单条曲线指定图例。连线与标记共用同一组观测值。样例以带红色圆点的蓝色实线表示观测值，以琥珀橙虚线表示参考值。
 
 ```typst
 #import "src/formula.typ": plot-des
@@ -245,7 +245,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 ### 温度图
 
-`heatmap-des(xs, ys, f)` 在横纵闭区间上计算 `f(x, y)`。每个采样点对应一个色块，首尾刻度位于两端色块的中心。正文第 19 页的图 11 沿用图 09 的力量数据，攻击力范围为 24 至 194，等级范围为 1 至 99。
+`heatmap-des(xs, ys, f)` 在横纵闭区间上计算 `f(x, y)`。每个采样点对应一个色块，首尾刻度位于两端色块的中心。正文第 19 页的图 11 根据图 09 的力量数据和两种武器的攻击力加成估算采样范围。样例的攻击力区间为 24 至 194，等级区间为 1 至 99。
 
 ```typst
 #import "src/formula.typ": heatmap-des
@@ -311,7 +311,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 正文第 22 页的图 12 沿用图 09 的初始力量和式（3）的升级规则。假设各级随机整数独立且均匀分布于 1 至 8，`compute-strength` 从 1 级开始递推，合并每次升级后力量相同的结果。图中展示 89 至 99 级的全部可能力量值。每列总概率为 100%，显示值经四舍五入后可能略有偏差。
 
-第 23 页展示概率递推、CSV 导入和查询的源码。手册和独立示例均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96。每行记录一个等级的概率分布，概率之和为 1。绘图时，每个等级对应一列。`strength-probability(2, 12)` 返回 `0.375`，即 2 级时力量为 12 的概率为 37.5%。
+第 23 页展示概率递推、CSV 导入与查询的源码，并以首次递推说明单步概率分配。手册和独立示例均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96。每行记录一个等级的概率分布，概率之和为 1。绘图时，每个等级对应一列。`strength-probability(2, 12)` 返回 `0.375`，即样例中 2 级时力量为 12 的概率为 37.5%。
 
 常规编译仅需 Typst。升级规则变化后，[导出脚本](tools/export_strength.py) 通过 `typst eval` 调用手册中的递推函数，使用 Python 3 标准库写入 CSV。`--check` 仅校验已有文件。
 
@@ -340,11 +340,11 @@ typst compile --root . examples/strength-density.typ build/strength-density.pdf
 typst compile --root . --input format=a4 examples/strength-density.typ build/strength-density-a4.pdf
 ```
 
-### 从 CSV 绘制温度图
+### CSV 接口
 
-正文第 24–25 页以 [limit-gain.csv](data/limit-gain.csv) 为例，介绍从 CSV 绘制温度图的过程。第 24 页说明采样值的计算与文件结构，第 25 页展示图 13 和完整的导入与绘图代码。
+`csv(..., row-type: dictionary)` 以首行的列名为键读取记录。采样函数按横、纵坐标查找矩阵中的数值，`heatmap-des` 根据返回值为方格着色。
 
-`csv(..., row-type: dictionary)` 以首行的列名为键读取记录。样例以首列 `n` 的值建立行索引。`heatmap-des` 在整数坐标上调用 `efficiency(d, n)`，按受击次数 `n`（1 至 8 次）和单次伤害百分数 `d`（1 至 12）查找槽值，再换算为百分比。横坐标 `10` 表示单次伤害占最大 HP 的 10%。图 13 采用 `":mako"` 色带，`norm: ":rev"` 使较高的积累效率对应较深的颜色。
+正文第 24 页说明 [limit-gain.csv](data/limit-gain.csv) 的采样值计算与文件结构，第 25 页展示图 13 和完整的导入与绘图代码。样例以首列 `n` 的值建立行索引。`efficiency(d, n)` 按受击次数 `n`（1 至 8 次）和单次伤害百分数 `d`（1 至 12）查找槽值，再换算为百分比。横坐标 `10` 表示单次伤害占最大 HP 的 10%。图 13 采用 `":mako"` 色带，`norm: ":rev"` 使较高的积累效率对应较深的颜色。
 
 ## 新建策划书
 
@@ -372,14 +372,14 @@ typst compile --root . --input format=a4 examples/strength-density.typ build/str
 
 | 设置 | 用法 |
 | --- | --- |
-| 纸张和页边距 | 默认 A4。可把 `margin` 改为 `24mm`，或分别设置 `left`、`right`、`top`、`bottom`。上下边距决定页眉和页脚的可用空间。 |
+| 纸张和页边距 | 纸张默认为 A4。`margin: 24mm` 统一设置四侧页边距。`left`、`right`、`top`、`bottom` 分别指定各侧边距。上下边距决定页眉和页脚的可用空间。 |
 | 页面底色 | 全篇使用冰川灰 `#F1F5F7`，可在 `src/theme.typ` 中调整 `glacier-gray`。 |
 | 页眉 | 封面、目录和正文共用粉、青、蓝、紫渐变，字标和横线均为中间深、两侧浅。横线从两端的浅粉色经青色、蓝色，按高斯曲线对称过渡到中央的深紫色。 |
 | 封面强调色 | 上方题签为 17 pt，下方英文副标题为 30 pt，均使用橙黄色 `#D98200`（`cover-accent`），与主标题左对齐。封面页脚短线使用深钴蓝 `#1338CE`（`cover-frame`）。 |
 | 日期 | 右上角默认显示编译日期。定稿时可在 `docdes.with` 中传入 `date: datetime(year: 2026, month: 12, day: 17)`。 |
 | 字体 | `font-zh` 和 `font-en` 独立设置。英文使用 Typst 的 `latin-in-cjk` 字符覆盖规则，中文标点随中文字体。 |
 | 封面 | `docdes.with` 中的 `title` 写入 PDF 元数据，`cover` 的首个参数显示在封面。`artwork` 参数指定封面插图。 |
-| 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。整行可点击，长目录自动续页。用 `#contents(depth: 1)` 仅显示章标题。 |
+| 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。整行可点击，长目录自动续页。`#contents(depth: 1)` 仅显示章标题。 |
 | 正文一级标题 | 章号使用 32 pt 的红色 Impact，章名使用 25 pt 的深蓝色正文标题字体。目录与正文共用 `src/docdes.typ` 中 `chapter-row` 的章号字体和颜色，正文单独设置 `number-size`。 |
 | 正文二级标题 | 不编号，标题使用 18 pt 深蓝色文字。左侧为 1.6 mm × 6.4 mm 的琥珀橙竖线（`#D98200`），与文字间隔 3.2 mm。目录保留缩进样式。 |
 | 页脚与脚注 | 封面和目录隐藏页码，不计入总页数。正文从 01 开始，右下角显示正文当前页和总页数，目录条目使用相同的正文页码。正文用 `#footnote[说明]`，注释自动排在当页左下短线下方。无脚注时保留短线。 |

@@ -1,6 +1,8 @@
 // typst compile --root . tests/timeline.typ build/timeline-test.pdf
 #import "../src/docdes.typ": docdes
-#import "../src/timeline.typ": timeline, track, interval, event, layers
+#import "../src/timeline.typ": timeline, track, interval, event, layers, event-marker
+#import "../src/formula.typ": plot-lines
+#import "../src/marker.typ": marker-appearance, plot-marker
 #import "../src/timeline.typ": guide-positions, regular-ticks, axis-marks
 #show: docdes.with()
 
@@ -114,6 +116,36 @@
 #assert.eq(guide-positions(tenths.end, 0, 0.3, continuous: true), (0.3,))
 #for mode in (":discrete", ":continuous") {
   timeline(6, shared, mode: mode, notes: [备注], guide: 3, empty: ":rule")
+}
+
+// 事件与曲线共用标记。形状、颜色和尺寸不改变事件坐标或时长。
+#assert.eq(marker-appearance(auto, red), (red, 4.8pt))
+#assert.eq(marker-appearance(blue, red, default-size: 9pt), (blue, 9pt))
+#assert.eq(marker-appearance(7pt, red), (red, 7pt))
+#assert.eq(marker-appearance(blue + 8pt, red), (blue, 8pt))
+#assert.eq(event-marker(event(0, []), 6mm).last(), 3.1mm)
+#assert.eq(event-marker(event(0, []), 6mm, pitch: 3mm).last(), 2mm)
+#assert.eq(event-marker(event(0, [], marker-stroke: 8pt), 6mm, pitch: 3mm).last(), 8pt)
+#assert.eq(event-marker(event(0, [], marker: ":empty"), 6mm), (none, 0pt))
+#assert.eq(event-marker(event(0, [], marker-stroke: ":transparent"), 6mm), (none, 0pt))
+#assert.eq(event-marker(interval(1, 1, []), 3mm).last(), 2mm)
+#let diamonds = plot-lines((1, 2), (2, 3), red, ":-", ":diamond-fill", 9pt).first()
+#assert.eq(event-marker(event(0, [], color: red, marker-stroke: 9pt), 6mm),
+  (diamonds.marker, diamonds.size))
+#let symbols = track([标记],
+  event(1, [圆形], marker: ":circle", color: ":accent"),
+  event(2, [三角形], marker: ":tri-fill", marker-stroke: orange + 11pt),
+  event(3, [五角星], marker: ":star", marker-stroke: 13pt),
+  event(4, [方形], marker: ":square-fill", marker-stroke: blue),
+  event(5, [菱形], marker: ":diamond", marker-stroke: ":amber"),
+  event(6, [仅文字], marker: ":empty"),
+)
+#assert.eq(symbols.next, 7)
+#assert.eq(symbols.end, 6)
+#assert.eq(layers(symbols).bars, ())
+#assert.eq(event-marker(symbols.segments.at(1), 6mm), plot-marker(":tri-fill", orange + 11pt, red))
+#for mode in (":discrete", ":continuous") {
+  timeline(6, symbols, mode: mode)
 }
 
 @fig:continuous

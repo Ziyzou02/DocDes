@@ -818,7 +818,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
       [依次为#required[格数]、#required[标签]和颜色。格数为正整数，默认颜色为 `":klein-blue"`。]),
     ([固定区间], "interval(5, 8, [判定])",
       [依次为#required[起点]、#required[终点]和#required[标签]。后续时长段从第 9 格开始。]),
-    ([单格事件], "event(5, [])", [#required[格号]和#required[标签]指定单格事件。默认红色，`[]` 隐藏标签。]),
+    ([单格事件], "event(5, [])", [#required[格号]与#required[标签]指定事件。默认填充红格，`marker` 可改为格内标记。]),
     ([区间颜色], "color: \":chapter-red\"", [`interval` 和 `event` 均支持预设色名和 Typst 颜色值。]),
   )),
   (12mm, (
@@ -838,26 +838,26 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 #pagebreak(weak: true)
 == 连续时间轴
 
-连续模式下，时长段从上一项的终点开始。菱形标记瞬时事件。同轨重叠区间自动分层。
+时长段从上一项的终点开始。同轨重叠区间自动分层。瞬时事件默认以实心菱形标记。
 
 #eyebrow[样例  /  《荣耀战魂》  /  看守者 · 蓄力肩撞]#footnote[#link("https://www.ubisoft.com/en-us/game/for-honor/news-updates/5Duu7qaxxPO4dhbIQ7Y3jO/patch-126")[Ubisoft 补丁 1.26] 指出松开破防键后最多仍有 100 ms 可取消。另见 For Honor Info Hub 的#link("https://forhonorinfohub.com/character?=1")[招式表]与#link("https://forhonorinfohub.com/generalinfo")[佯攻规则]。]
 
 样例以肩撞起手为零点。命中与受控区间假设肩撞未取消、目标未撞墙且未受其他攻击干扰。
 
-#let shoulder-bash-code = example-code("shoulder-bash", size: 8.6pt, leading: 0.36em)
+#let shoulder-bash-code = example-code("shoulder-bash", size: 8.6pt, leading: 0.32em)
 // region shoulder-bash
 #import "src/timeline.typ": timeline, track, interval, event
-#let (quick, charge, dash) = (700, 1000, 300)
-#let full = charge + dash
-#let cancel(t) = interval(0, t - 300, [可取消], color: rgb("#8051bc"))
+#let (quick, charge, full) = (700, 1000, 1300)
+#let cancel(t) = interval(0, t - 300, [取消窗口], color: rgb("#8051bc"))
 #timeline(2400, mode: ":continuous", height: 5mm,
   guide: (quick - 300, quick, charge, full),
   track([速放 · 看守者], (quick, [肩撞]), event(quick, [命中])),
   track([速放 · 取消], cancel(quick)),
   track([速放 · 目标], start: quick, (800, [受控 · 800 ms], ":accent")),
   track([满蓄 · 看守者],
-    (charge, [蓄力]), (dash, [冲撞], ":amber"),
-    event(charge, [霸体生效], color: ":amber"), event(full, [命中]),
+    (charge, [蓄力]), (full - charge, [冲撞], ":amber"),
+    event(charge, [霸体生效], marker: ":tri-fill", marker-stroke: orange + 11pt),
+    event(full, [命中]),
   ),
   track([满蓄 · 取消], cancel(full)),
   track([满蓄 · 目标], start: full, (1100, [受控 · 1100 ms], ":accent")),
@@ -871,15 +871,16 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #syntax-guide(
   (20mm, 72mm, 1fr), first-heading: [用途],
-  (5.4mm, (
+  (5.1mm, (
     ([时间模式], "mode: \":continuous\"", [按时间差定位，默认单位为 `ms`。]),
     (required[时间范围], "(0, 2400)", [从零开始时可简写为 `2400`，支持小数。]),
-    (required[轨道], "track([速放], (quick, [肩撞]))", [#required[名称]后接含#required[时长]和#required[标签]的元组。]),
-    ([固定区间], "interval(0, t - 300, [可取消])", [#required[终点]与#required[起点]之差为时长。#required[标签]居中。]),
+    (required[轨道], "track([目标], start: quick, ..items)", [#required[名称]后可设起点，默认为 0。]),
+    ([固定区间], "interval(0, t - 300, [取消窗口])", [#required[终点]与#required[起点]之差为时长。#required[标签]居中。]),
     ([瞬时事件], "event(full, [命中])", [依次为#required[时刻]和#required[标签]。标记不占时长。]),
   )),
-  (5.4mm, (
-    ([起始时刻], "start: quick", [首项为时长元组时默认从 0 开始。]),
+  (5.1mm, (
+    ([标记形状], "marker: \":tri-fill\"", [与 `plot-des` 共用标记，见@fig:marker-plot 下方。]),
+    ([颜色与尺寸], "marker-stroke: orange + 11pt", [颜色与整体尺寸可分别指定。]),
     ([轨道备注], "note: auto", [自动显示轨道的最晚时刻 `.end`。]),
   )),
 )
@@ -1077,7 +1078,7 @@ $ <eq:strength-growth>
 ] <fig:marker-plot>
 
 #{
-  import "src/formula.typ": plot-marker
+  import "src/marker.typ": plot-marker
   set text(size: 10.5pt)
   // 对照表与绘图区共用标记绘制函数，预览统一使用 10 pt。
   let marker-key(name) = grid(
@@ -1089,10 +1090,11 @@ $ <eq:strength-growth>
     ([三角形], ":tri", "rgb(\"#8a2d00\") + 9pt"),
     ([五角星], ":star", "12pt"),
     ([方形], ":square", "8pt"),
+    ([菱形], ":diamond", "10pt"),
   )
   grid(
     columns: (24mm, 39mm, 46mm, 1fr), rows: 7mm, align: left + horizon,
-    eyebrow[形状], eyebrow[空心标记], eyebrow[实心标记], eyebrow[图中颜色与尺寸],
+    eyebrow[形状], eyebrow[空心标记], eyebrow[实心标记], eyebrow[颜色与尺寸示例],
     grid.hline(stroke: 0.6pt + rule),
     ..rows.map(((label, name, spec)) => (
       label, marker-key(name), marker-key(name + "-fill"), raw(spec, lang: "typc"),

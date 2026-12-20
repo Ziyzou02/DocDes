@@ -1,6 +1,7 @@
 #import "theme.typ": ink, muted, rule, klein-blue, preset-color
 #import "figure.typ": with-caption
 #import "formula.typ": tick-step, tick-range
+#import "marker.typ": plot-marker
 
 #let default-color = ":klein-blue"
 #let finite(t) = type(t) in (int, float) and calc.abs(t) < float.inf
@@ -12,7 +13,21 @@
   (first: first, last: last, label: label, fill: preset-color(color))
 }
 
-#let event(time, label, color: ":chapter-red") = interval(time, time, label, color: color)
+/// 未指定标记时，离散模式填充单格，连续模式绘制实心菱形。
+#let event(time, label, color: ":chapter-red", marker: auto, marker-stroke: auto) = {
+  let point = interval(time, time, label, color: color)
+  if marker in (auto, ":auto") and marker-stroke in (auto, ":auto") { return point }
+  (..point, marker: marker, marker-stroke: marker-stroke)
+}
+
+// 仅离散模式按格距限制默认尺寸。显式尺寸由共用标记组件解析。
+#let event-marker(point, height, pitch: auto) = {
+  let shape = point.at("marker", default: auto)
+  let spec = point.at("marker-stroke", default: auto)
+  let available = if pitch == auto { height } else { calc.min(height, pitch) }
+  if shape in (auto, ":auto") { shape = ":diamond-fill" }
+  plot-marker(shape, spec, point.fill, default-size: calc.min(3.1mm, available * 2 / 3))
+}
 
 // 常规小数时长按十进制相加，避免 0.1 + 0.2 超过 0.3 的边界。
 #let advance(cursor, length) = {
@@ -126,7 +141,14 @@
   for part in row.spans {
     let offset = part.first - first
     let length = part.last - part.first + 1
-    for i in range(offset, offset + length) { colors.at(i) = part.fill }
+    if "marker" in part {
+      let (symbol, size) = event-marker(part, height, pitch: pitch)
+      if symbol != none {
+        annotations.push(at((offset + 0.5) * pitch - size / 2, (height - size) / 2, symbol))
+      }
+    } else {
+      for i in range(offset, offset + length) { colors.at(i) = part.fill }
+    }
     if part.label != [] {
       let label = text(9pt, fill: ink, part.label)
       let available = length * pitch
@@ -138,11 +160,11 @@
   }
   let gap = calc.min(0.55mm, pitch * 0.14)
   block(width: count * pitch, height: height + 5.5mm, {
-    for item in annotations { item }
     for (i, fill) in colors.enumerate() {
       at(pitch * i + gap / 2, 0pt,
         rect(width: pitch - gap, height: height, fill: fill, stroke: none))
     }
+    for item in annotations { item }
   })
 }
 
@@ -252,8 +274,9 @@
     )))
   }
 
-  let d = calc.min(1.55mm, height / 3)
   let label-step = 4.5mm
+  let labels = ()
+  let bottom = depth
   let ends = ()
   for point in row.points {
     let cx = x(point.first)
@@ -262,9 +285,11 @@
     if row.bars.any(b => b.level == row.levels - 1 and b.first < point.first and point.first < b.last) {
       cy = depth
     }
-    items.push(at(cx - d, cy - d, polygon(
-      (d, 0pt), (2 * d, d), (d, 2 * d), (0pt, d), fill: point.fill, stroke: none,
-    )))
+    let (symbol, size) = event-marker(point, height)
+    if symbol != none {
+      items.push(at(cx - size / 2, cy - size / 2, symbol))
+      bottom = calc.max(bottom, cy + size / 2)
+    }
     if point.label == [] { continue }
     let content = text(9pt, fill: ink, point.label)
     let label = box(fill: paper, outset: 0.5mm, fit-label(content, width))
@@ -272,9 +297,16 @@
     let dx = calc.max(0pt, calc.min(cx - w / 2, width - w))
     let level = 0
     (ends, level) = reserve(ends, dx, dx + w + 1mm)
-    items.push(at(dx, depth + 2mm + level * label-step, label))
+    labels.push(at(dx, level * label-step, label))
   }
-  (body: items.join(), depth: depth, total: depth + ends.len() * label-step)
+  // 标记向下伸出轨道时，标签整体下移，保留标记与文字之间的间距。
+  let total = bottom
+  if labels.len() > 0 {
+    let label-y = calc.max(depth + 2mm, bottom + 0.45mm)
+    items.push(at(0pt, label-y, block(width: width, labels.join())))
+    total = label-y - 2mm + ends.len() * label-step
+  }
+  (body: items.join(), depth: depth, total: total)
 }
 
 #let draw-continuous(area, rows, first, last, unit, ticks, guides, height, notes, empty) = {

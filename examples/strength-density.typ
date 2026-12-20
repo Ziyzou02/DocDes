@@ -1,9 +1,10 @@
 // 默认导出整幅图。--input format=a4 分页，--input format=band 导出分布带。
-#import "../src/formula.typ": density-des, heatmap-des, density-colors
-#import "../src/theme.typ": glacier-gray, ink, muted
+#import "../lib.typ": density-des, heatmap-des, glacier-gray, ink, muted
+#import "../src/formula.typ": density-colors
+#import "../src/theme.typ": fonts
 #import "../manual.typ": levels, strength-distributions, strength-probability
 
-#set text(font: ("Times New Roman", "LXGW WenKai Lite"), lang: "zh", fill: ink)
+#set text(font: (fonts.en, fonts.zh), lang: "zh", fill: ink)
 #set page(fill: glacier-gray, margin: 15mm, width: auto, height: auto)
 #set document(title: "Tifa · 等级与力量分布")
 

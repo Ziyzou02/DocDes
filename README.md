@@ -2,18 +2,35 @@
 
 DocDes 是一套支持中英混排的 Typst A4 策划文档模板。[《策划案设计手册》](manual.typ) 介绍图表组件、参数及排版规则。[手册用语规范](AGENTS.md) 规定叙述方式、标题命名及样例组织方式。
 
-## 编译手册
+## 编译策划书与手册
 
-项目使用 Typst 0.15.1 测试。以下命令在项目根目录执行。
+项目使用 Typst 0.15.1 测试。[temp.typ](temp.typ) 是新建策划书的入口，[manual.typ](manual.typ) 是手册入口。以下命令在项目根目录执行，使用仓库附带的字体，无需安装系统字体。
 
 ```sh
-typst fonts
-typst compile manual.typ
+typst compile --font-path fonts --input fonts=portable temp.typ
+typst compile --font-path fonts --input fonts=portable manual.typ
 ```
 
-编译结果为根目录下的 `manual.pdf`。`typst watch manual.typ` 在源文件变更后自动编译。Git 默认忽略生成的 PDF 和 `build/` 下的临时预览。
+编译结果为根目录下的 `temp.pdf` 和 `manual.pdf`。将 `compile` 替换为 `watch` 可在源文件变更后自动编译。Git 忽略上述 PDF 和 `build/` 下的临时预览。
 
-中文字体为霞鹜文楷轻便版（`LXGW WenKai Lite`），正文英文和数字使用 `Times New Roman`，页眉日期和页脚页码使用 `Segoe Script`。项目不附带字体文件。`font-zh`、`font-en`、`font-date` 和 `font-page` 分别指定四类字体，名称以 `typst fonts` 的输出为准。`typst compile --font-path ./fonts manual.typ` 支持从项目目录加载字体。
+### 字体配置
+
+默认配置沿用原版字体。系统已安装所需字体时，`typst compile temp.typ` 和 `typst compile manual.typ` 可直接编译。`--font-path fonts` 指定字体目录，`--input fonts=portable` 启用仓库字体配置。两项配合使用。显式传入 `docdes.with` 的字体参数优先于配置中的默认值。
+
+| 用途 | 参数 | 默认字体 | 仓库字体 |
+| --- | --- | --- | --- |
+| 中文正文 | `font-zh` | LXGW WenKai Lite | LXGW WenKai Lite |
+| 英文与数字 | `font-en` | Times New Roman | Liberation Serif |
+| 日期 | `font-date` | Segoe Script | Kalam |
+| 页码 | `font-page` | Segoe Script | Kalam |
+| 章号 | `font-chapter` | Impact | Anton |
+| 代码 | `font-code` | DejaVu Sans Mono | DejaVu Sans Mono |
+
+[字体来源及许可](fonts/README.md) 列出各字体的版本、下载来源及许可文本。仓库字体配置可通过 `--ignore-system-fonts` 验证。
+
+### 统一导入
+
+[lib.typ](lib.typ) 集中导出文档模板、图表组件与常用主题色。`#import "lib.typ": *` 导入全部公开名称，`#import "lib.typ": timeline, track, interval, event` 仅导入时间轴相关函数。文件路径相对于发起导入的文件解析。
 
 ## 图表与公式编号
 
@@ -32,8 +49,7 @@ DocDes 分别对图、表和公式按出现顺序编号。标签紧跟组件调�
 `flowchart`、`game-loop`、`behavior-tree`、`map2d`、`segmented-scale`、`timeline`、`plot-des`、`heatmap-des` 和 `density-des` 的 `caption` 默认为 `none`。指定 `caption: [说明]` 时显示图号和图注，指定 `caption: []` 时仅显示图号。图表类型由组件决定，`fig:` 和 `tab:` 为标签命名约定。
 
 ```typst
-#import "src/docdes.typ": docdes, diagram
-#import "src/table-des.typ": table-des
+#import "lib.typ": docdes, diagram, table-des
 #show: docdes.with()
 
 #diagram(caption: [带圆角的矩形])[
@@ -227,7 +243,7 @@ $ A = w h $ <eq:area>
 单条曲线默认不显示图例。含一个键值对的字典可为单条曲线指定图例。连线与标记共用同一组观测值。样例以带红色圆点的蓝色实线表示观测值，以琥珀橙虚线表示参考值。
 
 ```typst
-#import "src/formula.typ": plot-des
+#import "lib.typ": plot-des
 
 #plot-des(
   (1, 2, 3, 4, 5),
@@ -391,26 +407,7 @@ typst compile --root . --input format=a4 examples/strength-density.typ build/str
 
 ## 新建策划书
 
-以下代码为策划书的最小入口样例。入口文件位于项目根目录且文件名为 `plan.typ` 时，编译命令为 `typst compile plan.typ`。
-
-```typst
-#import "src/docdes.typ": docdes, cover, contents
-
-#show: docdes.with(
-  title: "项目策划书",
-  author: "策划组",
-  date: auto,
-)
-
-#cover(subtitle: [Project Plan])
-#contents()
-
-= 项目概述
-
-== 项目目标
-
-本节说明项目目标和验收条件。
-```
+[temp.typ](temp.typ) 包含封面、目录和五个可独立调整的章节。最小项目包含 `temp.typ`、`lib.typ`、`src/` 和 `assets/docdes.svg`，使用仓库字体时还需保留 `fonts/`。各文件与目录的相对位置保持不变。
 
 ### 文档信息
 
@@ -433,8 +430,8 @@ typst compile --root . --input format=a4 examples/strength-density.typ build/str
 | 日期 | 页眉右上角按年、月、日显示日期，字体由 `font-date` 指定。 |
 | 字体 | `font-zh` 和 `font-en` 独立设置。英文使用 Typst 的 `latin-in-cjk` 字符覆盖规则，中文标点随中文字体。 |
 | 封面 | `cover()` 默认沿用文档标题。位置参数仅覆盖封面主标题。`kicker`、`subtitle` 和 `artwork` 分别设置题签、副标题和插图。 |
-| 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。`contents-gap` 指定相邻小节的垂直间距，默认为 `4mm`，手册采用 `2.2mm`。整行可点击，长目录自动续页。`#contents(depth: 1)` 仅显示章标题。 |
-| 正文一级标题 | 章号使用 32 pt 的红色 Impact，章名使用 25 pt 的深蓝色正文标题字体。目录与正文共用 `src/docdes.typ` 中 `chapter-row` 的章号字体和颜色，正文单独设置 `number-size`。 |
+| 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。红色章号为 26 pt，虚线连接到比标题大 2 pt 的页码。页码字体与页脚共用 `font-page`。`contents-gap` 指定相邻小节的垂直间距，默认为 `4mm`。手册的默认字体配置采用 `2.2mm`，仓库字体配置采用 `2mm`。整行可点击，长目录自动续页。`#contents(depth: 1)` 仅显示章标题。 |
+| 正文一级标题 | 红色章号为 32 pt，深蓝色章名为 25 pt。目录与正文的章号字体均由 `font-chapter` 指定。 |
 | 正文二级标题 | 不编号，标题使用 18 pt 深蓝色文字。左侧为 1.6 mm × 6.4 mm 的琥珀橙竖线（`#D98200`），与文字间隔 3.2 mm。目录保留缩进样式。 |
 | 页脚与脚注 | 封面和目录隐藏页码，不计入总页数。正文从 01 开始，右下角显示正文当前页和总页数，目录条目使用相同的正文页码。正文用 `#footnote[说明]`，注释自动排在当页左下短线下方。无脚注时保留短线。 |
 
@@ -443,7 +440,10 @@ typst compile --root . --input format=a4 examples/strength-density.typ build/str
 ```text
 DocDes/
 ├── AGENTS.md              手册用语、标题及样例规范
+├── lib.typ                公开组件统一入口
+├── temp.typ               新建策划书入口
 ├── manual.typ             《策划案设计手册》入口、图注和样例
+├── fonts/                 仓库字体、来源和许可文本
 ├── data/
 │   ├── vek-advanced.csv   表格数据
 │   ├── strength.csv       力量分布
@@ -459,7 +459,7 @@ DocDes/
 │   ├── timeline.typ       离散与连续时间轴、轨道、区间和事件
 │   ├── marker.typ         曲线、图例与时间轴共用的标记形状和样式
 │   ├── formula.typ        公式编号、变量说明与函数绘图
-│   └── theme.typ          色板与通用文字样式
+│   └── theme.typ          字体配置、色板与通用文字样式
 ├── assets/
 │   ├── docdes.svg         圆体渐变字标
 │   ├── map/               二维网格样例的透明 SVG 图标
@@ -473,7 +473,7 @@ DocDes/
     └── strength-density.typ 力量分布独立导出样例
 ```
 
-编译手册需要 `src/`、`assets/docdes.svg`、`assets/map/` 和 `data/` 下的 CSV 文件。手册样例的源代码位于 [manual.typ](manual.typ)。[game-figures.typ](examples/game-figures.typ) 包含独立的游戏策划插图样例。
+手册入口 [manual.typ](manual.typ) 包含样例源代码。编译手册需要 `lib.typ`、`src/`、`assets/` 及 `data/` 下的 CSV 文件。仓库字体配置另需 `fonts/`。[game-figures.typ](examples/game-figures.typ) 包含独立的游戏策划插图样例。
 
 ## Typst 官方文档
 

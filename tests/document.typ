@@ -1,5 +1,5 @@
 // typst compile --root . tests/document.typ build/document-test.pdf
-#import "../src/docdes.typ": docdes, cover, contents
+#import "../lib.typ": docdes, cover, contents
 
 #let title = [系统设计说明]
 #let authors = ("系统策划组", "战斗策划组")

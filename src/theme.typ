@@ -1,3 +1,13 @@
+// --input fonts=portable 配合 --font-path fonts 使用仓库中的字体。
+#let portable-fonts = sys.inputs.at("fonts", default: "system") == "portable"
+#let fonts = (
+  zh: "LXGW WenKai Lite",
+  en: if portable-fonts { "Liberation Serif" } else { "Times New Roman" },
+  script: if portable-fonts { "Kalam" } else { "Segoe Script" },
+  chapter: if portable-fonts { "Anton" } else { "Impact" },
+  code: "DejaVu Sans Mono",
+)
+
 // 页面、目录和正文共用的色板。
 #let glacier-gray = rgb("#f1f5f7")
 // 封面页脚短线与主体强调色独立。

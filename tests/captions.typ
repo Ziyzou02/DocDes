@@ -1,11 +1,5 @@
 // typst compile --root . tests/captions.typ build/captions.pdf
-#import "../src/docdes.typ": docdes, diagram
-#import "../src/table-des.typ": table-des
-#import "../src/flowchart.typ": flowchart, game-loop, node
-#import "../src/behavior-tree.typ": behavior-tree, action
-#import "../src/map-2d.typ": map2d
-#import "../src/formula.typ": plot-des, density-des, heatmap-des
-#import "../src/segmented-scale.typ": segmented-scale
+#import "../lib.typ": *
 #show: docdes.with()
 
 #let headers = ([ID], [HP])

@@ -1,5 +1,6 @@
 /build/
 /manual.pdf
+/temp.pdf
 .DS_Store
 Thumbs.db
 AGENTS.md

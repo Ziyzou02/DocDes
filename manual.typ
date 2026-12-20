@@ -1,17 +1,13 @@
-#import "src/docdes.typ": docdes, cover, contents, diagram
-#import "src/theme.typ": eyebrow, klein-blue, chapter-red, rule
-#import "src/table-des.typ": table-des
+// 手册共用的排版组件。样例各自导入所需组件，导入语句随样例代码一同展示。
+#import "lib.typ": docdes, cover, contents, diagram, eyebrow, klein-blue, chapter-red, rule, table-des
+#import "src/theme.typ": portable-fonts
 
 #show: docdes.with(
   title: "策划案设计手册",
   author: "DocDes",
   date: auto,
-  margin: (x: 22mm, top: 32mm, bottom: 25mm),
-  font-zh: "LXGW WenKai Lite",
-  font-en: "Times New Roman",
-  font-date: "Segoe Script",
-  font-page: "Segoe Script",
-  contents-gap: 2.2mm,
+  // 两组字体的行高不同，目录均保留在单页内。
+  contents-gap: if portable-fonts { 2mm } else { 2.2mm },
 )
 
 // 样例源代码和 CSV 预览统一使用换行符 LF。
@@ -99,7 +95,7 @@
 #let hunt-loop-code = example-code("hunt-loop", size: auto)
 #diagram(caption: [狩猎与武器成长的循环关系。#footnote[本图的玩法循环参考樱井政博的视频讲解。]])[
   // region hunt-loop
-  #import "src/flowchart.typ": game-loop, node, branch
+  #import "lib.typ": game-loop, node, branch
 
   #game-loop(
     node("quest", [承接任务]),
@@ -127,7 +123,7 @@
 
 `game-loop` 按声明顺序排列节点。首个节点位于正上方，其余节点沿顺时针方向排列，末节点与首节点相连。
 
-#show raw: set text(font: ("DejaVu Sans Mono", "LXGW WenKai Lite"), size: 9.5pt)
+#show raw: set text(size: 9.5pt)
 #show raw.where(block: true): it => block(
   width: 100%, stroke: (left: 1.5pt + klein-blue), inset: (left: 4mm, y: 2mm),
   above: 5mm, below: 5mm, it,
@@ -143,7 +139,8 @@
 
 // 速查图示沿用流程图的节点样式与连线绘制逻辑。
 #{
-  import "src/flowchart.typ": flowchart, node, edge, branch, connect
+  import "lib.typ": flowchart, node, edge, branch
+  import "src/flowchart.typ": connect
   let node-sample(id, label, kind) = flowchart(
     box-size: (25mm, 8mm), radius: 2mm, font-size: 10pt,
     node(id, label, kind: kind, pos: (0mm, 0mm)),
@@ -189,8 +186,7 @@
 状态转换图以节点表示状态，以有向连线表示转换方向。@fig:spike-states 展示灭尽龙的棘刺变化及相应的战斗动作。#footnote[样例采用普通灭尽龙的棘刺机制，各部位的棘刺独立生长。资料来源为 #link("https://monsterhunterwiki.org/wiki/Nergigante_(MHWorld)")[Monster Hunter Wiki]。]
 
 // region nergigante
-#import "src/flowchart.typ": flowchart, node, edge, branch
-#import "src/theme.typ": chapter-red, klein-blue
+#import "lib.typ": flowchart, node, edge, branch, chapter-red, klein-blue
 
 #flowchart(
   box-size: (33mm, 14mm), font-size: 11.5pt,
@@ -239,8 +235,7 @@
 #let nergigante-ai-code = example-code("nergigante-ai", size: 8.5pt, leading: 0.35em)
 #diagram(caption: [灭尽龙的近身动作选择。蓝色表示普通状态，红色表示发怒状态。])[
   // region nergigante-ai
-  #import "src/flowchart.typ": flowchart, node, edge, branch
-  #import "src/theme.typ": chapter-red, muted
+  #import "lib.typ": flowchart, node, edge, branch, chapter-red, muted
 
   #flowchart(
     box-size: (34mm, 14mm), font-size: 11.5pt,
@@ -276,7 +271,7 @@
 
 #let combat-tree-code = example-code("combat-tree")
 // region combat-tree
-#import "src/behavior-tree.typ": *
+#import "lib.typ": *
 
 #let steps = (
   condition[目标在近处],
@@ -355,7 +350,7 @@
 #let follow-up-code = example-code("follow-up", size: auto)
 #diagram(caption: [“拍击后续”的内部结构。红线标出“怒态追击”分支中的“追加横扫”动作。])[
   // region follow-up
-  #import "src/behavior-tree.typ": *
+  #import "lib.typ": *
 
   #behavior-tree(
     selector([拍击后续],
@@ -391,7 +386,7 @@
 `map2d` 将等长字符串映射为二维网格。@fig:terrain-map 采用 8 × 8 的示意布局，E4 为临水的民用建筑。
 
 // region terrain-map
-#import "src/map-2d.typ": map2d
+#import "lib.typ": map2d
 
 #let terrain = (
   ".": (image("assets/map/plain.svg"), rgb("#e6edda")),
@@ -426,7 +421,7 @@
 #let map-layers-code = example-code("map-layers", size: auto)
 #diagram(caption: [上排依次为透明、红色、蓝色和淡米黄色。下排在对应底色上叠加同一山地图标。])[
   // region map-layers
-  #import "src/map-2d.typ": map2d
+  #import "lib.typ": map2d
 
   #let mountain = image("assets/map/mountain.svg")
   #map2d(
@@ -460,7 +455,7 @@
 
 #let tile-stack-code = example-code("tile-stack", size: 8.5pt, leading: 0.35em)
 // region tile-stack
-#import "src/map-2d.typ": map2d
+#import "lib.typ": map2d
 #let mech = image("assets/map/mech.svg")
 #let enemy = image("assets/map/enemy.svg")
 #let tiles = map2d((
@@ -556,7 +551,7 @@
 
 #let facility-table-code = example-code("facility-table")
 // region facility-table
-#import "src/table-des.typ": table-des
+#import "lib.typ": table-des
 #table-des(
   ([名称], [耐久/HP], [触发条件], [功能], [特殊说明]),
   facilities,
@@ -681,7 +676,7 @@
 
 #let csv-table-code = example-code("csv-table")
 // region csv-table
-#import "src/table-des.typ": table-des
+#import "lib.typ": table-des
 
 #table-des(
   csv("data/vek-advanced.csv"),
@@ -720,7 +715,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #let scale-demo-code = example-code("scale-demo", leading: 0.4em)
 // region scale-demo
-#import "src/table-des.typ": table-des
+#import "lib.typ": table-des
 
 #let base = (steps: 7, size: 4.2mm, gap: 0.6mm, empty-color: ":rule")
 #let by-value(s) = {
@@ -757,7 +752,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #scale-demo-code
 
-独立排版时，`#import "src/segmented-scale.typ": segmented-scale` 导入刻度组件。\
+独立排版时，`#import "lib.typ": segmented-scale` 导入刻度组件。\
 `#segmented-scale(5, ..base, shape: ":star", color: by-value)` 沿用 @tab:scale-demo 的配置。
 
 #pagebreak(weak: true)
@@ -773,7 +768,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #let frame-meter-code = example-code("frame-meter", size: 9pt, leading: 0.52em)
 // region frame-meter
-#import "src/timeline.typ": timeline, track, interval, event
+#import "lib.typ": timeline, track, interval, event
 
 #let attack = track([春丽 · 5MP], note: auto,
   (4, [前摇], rgb("#159c69")),
@@ -846,7 +841,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #let shoulder-bash-code = example-code("shoulder-bash", size: 8.6pt, leading: 0.32em)
 // region shoulder-bash
-#import "src/timeline.typ": timeline, track, interval, event
+#import "lib.typ": timeline, track, interval, event
 #let (quick, charge, full) = (700, 1000, 1300)
 #let cancel(t) = interval(0, t - 300, [取消窗口], color: rgb("#8051bc"))
 #timeline(2400, mode: ":continuous", height: 5mm,
@@ -895,7 +890,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 #v(4mm)
 #let physical-formula-code = example-code("physical-formula", leading: 0.42em)
 // region physical-formula
-#import "src/formula.typ": formula
+#import "lib.typ": formula
 
 #formula([$
   H = min{9999, max(1, floor(
@@ -1010,7 +1005,7 @@ $ <eq:strength-growth>
 
 #let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.36em)
 // region growth-plot
-#import "src/formula.typ": plot-des
+#import "lib.typ": plot-des
 #let levels = range(1, 100)
 #let growth = (
   "种子 17": strength-path(17),
@@ -1061,7 +1056,7 @@ $ <eq:strength-growth>
 #diagram(caption: [圆形、三角形与五角星分别配合实线、虚线和点线，方形仅标示采样点。])[
   #align(center, block(width: 153mm)[
     // region marker-plot
-    #import "src/formula.typ": plot-des
+    #import "lib.typ": plot-des
     #plot-des(
       (1, 2, 3, 4, 5, 6),
       (
@@ -1122,7 +1117,7 @@ $ <eq:base-damage>
 
 #let damage-map-code = example-code("damage-map", size: 8.5pt, leading: 0.36em)
 // region damage-map
-#import "src/formula.typ": heatmap-des
+#import "lib.typ": heatmap-des
 #let strengths = growth.values().flatten()
 #let attacks = (calc.min(..strengths) + 13, calc.max(..strengths) + 99)
 #let base-damage(A, L) = A + calc.quo(A + L, 32) * calc.quo(A * L, 32)
@@ -1311,7 +1306,7 @@ $ <eq:base-damage>
 
 #let strength-density-code = example-code("strength-density", leading: 0.42em)
 // region strength-density
-#import "src/formula.typ": density-des
+#import "lib.typ": density-des
 #density-des(
   range(89, 100), range(86, 97), strength-probability,
   x: [等级 $L$], y: [力量 $S$], cell: 12mm,
@@ -1423,7 +1418,7 @@ $ <eq:limit-efficiency>
 
 #let limit-map-code = example-code("limit-map", leading: 0.42em)
 // region limit-map
-#import "src/formula.typ": heatmap-des
+#import "lib.typ": heatmap-des
 #let rows = csv("data/limit-gain.csv", row-type: dictionary)
 #let gains = rows.map(row => (row.n, row)).to-dict()
 

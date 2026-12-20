@@ -38,7 +38,7 @@
 
 // 目录和正文共用章号栏、标题栏与下方的两段分隔线。
 #let chapter-row(
-  prefix, title, number-font: "Impact", number-size: 26pt,
+  prefix, title, number-font: fonts.chapter, number-size: 26pt,
   number-color: chapter-red, number-width: 11mm, ruled: true, rule-paint: rule,
 ) = grid(
   columns: (number-width, 1fr), column-gutter: 16mm - number-width, row-gutter: 3.5mm,
@@ -62,10 +62,11 @@
   ),
 )
 
-#let contents-row(it, font-page, row-gap: 4mm) = {
+#let contents-row(it, font-page, font-chapter: fonts.chapter, row-gap: 4mm) = {
   let chapter = it.level == 1
   let prefix = it.prefix()
   let size = if chapter { 14.5pt } else { 10.8pt }
+  let color = if chapter { ink } else { muted }
   let indent = (it.level - 1) * 7mm
   let leader = (paint: contents-gradient, thickness: 0.55pt, dash: (2.5pt, 2.2pt))
   link(it.element.location(), block(
@@ -73,13 +74,12 @@
     above: if chapter { 6mm } else { 0pt }, below: 0pt,
     inset: if chapter { (bottom: 1.5mm) } else { (y: row-gap / 2) },
     chapter-row(
-      prefix, ruled: chapter, rule-paint: contents-gradient,
+      prefix, number-font: font-chapter, ruled: chapter, rule-paint: contents-gradient,
       pad(left: indent, grid(
         columns: (auto, 1fr, auto), column-gutter: 3mm, align: horizon,
-        text(size, fill: if chapter { ink } else { muted },
-          weight: if chapter { 500 } else { 400 }, it.body()),
+        text(size, fill: color, weight: if chapter { 500 } else { 400 }, it.body()),
         line(length: 100%, stroke: leader),
-        text(font: font-page, size: size + 2pt, fill: if chapter { ink } else { muted },
+        text(font: font-page, size: size + 2pt, fill: color,
           weight: if chapter { 700 } else { 400 }, it.page()),
       )),
     ),
@@ -92,10 +92,12 @@
   author: (),
   date: auto,
   margin: (x: 22mm, top: 32mm, bottom: 25mm),
-  font-zh: "LXGW WenKai Lite",
-  font-en: "Times New Roman",
-  font-date: "Segoe Script",
-  font-page: "Segoe Script",
+  font-zh: fonts.zh,
+  font-en: fonts.en,
+  font-date: fonts.script,
+  font-page: fonts.script,
+  font-chapter: fonts.chapter,
+  font-code: fonts.code,
   contents-gap: 4mm,
   body,
 ) = {
@@ -105,6 +107,7 @@
     font: ((name: font-en, covers: "latin-in-cjk"), font-zh),
   )
   set par(leading: 0.87em, spacing: 1em, justify: true)
+  show raw: set text(font: (font-code, font-zh))
   set math.equation(numbering: equation-number, supplement: supplement-label[式])
   // 公式引用排为“式(3)”，图表引用保留前缀与数字之间的空格。
   show ref: it => {
@@ -132,12 +135,14 @@
       it.body
     } else {
       chapter-row(counter(heading).display(it.numbering), it.body,
-        number-size: 32pt, number-width: 12.5mm)
+        number-font: font-chapter, number-size: 32pt, number-width: 12.5mm)
     }
   }
   show heading.where(level: 2): it => section-heading(it.body)
   show outline.entry: it => {
-    if it.element.func() == heading { contents-row(it, font-page, row-gap: contents-gap) } else { it }
+    if it.element.func() == heading {
+      contents-row(it, font-page, font-chapter: font-chapter, row-gap: contents-gap)
+    } else { it }
   }
   show strong: set text(fill: ink, weight: 650)
   set figure(numbering: two-digits, gap: 2mm)

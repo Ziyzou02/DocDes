@@ -1,9 +1,8 @@
 // typst compile --root . tests/timeline.typ build/timeline-test.pdf
-#import "../src/docdes.typ": docdes
-#import "../src/timeline.typ": timeline, track, interval, event, layers, event-marker
+#import "../lib.typ": docdes, timeline, track, interval, event
+#import "../src/timeline.typ": layers, event-marker, guide-positions, regular-ticks, axis-marks
 #import "../src/formula.typ": plot-lines
 #import "../src/marker.typ": marker-appearance, plot-marker
-#import "../src/timeline.typ": guide-positions, regular-ticks, axis-marks
 #show: docdes.with()
 
 // 负起点、乱序、相邻区间、单格事件和跨轨复用。

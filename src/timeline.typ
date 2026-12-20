@@ -68,10 +68,6 @@
     segments: segments, end: end, end-note: remark(end))
 }
 
-// 保留既有连续时间轴的调用名称。
-#let lane = track
-#let span = interval
-
 // 将相交区间分配到不同层，返回可用的最上层并更新该层的右端点。
 #let reserve(ends, left, right) = {
   let index = ends.position(x => x <= left)
@@ -127,12 +123,12 @@
 #let track-body(row, first, count, pitch, height, empty) = {
   let colors = (empty,) * count
   let annotations = ()
-  for span in row.spans {
-    let offset = span.first - first
-    let length = span.last - span.first + 1
-    for i in range(offset, offset + length) { colors.at(i) = span.fill }
-    if span.label != [] {
-      let label = text(9pt, fill: ink, span.label)
+  for part in row.spans {
+    let offset = part.first - first
+    let length = part.last - part.first + 1
+    for i in range(offset, offset + length) { colors.at(i) = part.fill }
+    if part.label != [] {
+      let label = text(9pt, fill: ink, part.label)
       let available = length * pitch
       let ratio = calc.min(100%, available / calc.max(1pt, measure(label).width) * 100%)
       annotations.push(at(offset * pitch, height + 1.3mm,
@@ -235,7 +231,7 @@
   scale(ratio * 100%, reflow: true, body)
 }
 
-#let draw-lane(row, x, width, height, paper, empty) = {
+#let draw-continuous-track(row, x, width, height, paper, empty) = {
   let step = height + 1.2mm
   let depth = (row.levels - 1) * step + height
   let items = ()
@@ -291,7 +287,7 @@
   let x(t) = (t - first) / (last - first) * width
   let marks = axis-marks(first, last, ticks, guides, x)
   let paper = if type(page.fill) == color { page.fill } else { white }
-  let bodies = rows.map(row => draw-lane(row, x, width, height, paper, empty))
+  let bodies = rows.map(row => draw-continuous-track(row, x, width, height, paper, empty))
   let gap = 4mm
   let total = top-y + bodies.map(b => b.total + gap).sum() - gap
   block(width: 100%, height: total, {

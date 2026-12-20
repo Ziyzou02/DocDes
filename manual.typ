@@ -3,8 +3,9 @@
 #import "src/table-des.typ": table-des
 
 #show: docdes.with(
-  title: "DocDes · 示意图手册",
+  title: "策划案设计手册",
   author: "DocDes",
+  date: auto,
   margin: (x: 22mm, top: 32mm, bottom: 25mm),
   font-zh: "LXGW WenKai Lite",
   font-en: "Times New Roman",
@@ -13,7 +14,7 @@
   contents-gap: 2.2mm,
 )
 
-// 源码和 CSV 预览统一换行符，兼容 Windows 与 Unix 文件。
+// 样例源代码和 CSV 预览统一使用换行符 LF。
 #let file-text(path) = read(path).replace("\r\n", "\n")
 #let file-lines(path) = file-text(path).split("\n")
 #let source-lines = file-lines("manual.typ")
@@ -33,14 +34,14 @@
 #let example-source(name) = {
   let start = source-markers.at("// region " + name, default: none)
   let end = source-markers.at("// endregion " + name, default: none)
-  assert(start != none and end != none and start < end, message: "找不到完整的示例区段 " + name)
+  assert(start != none and end != none and start < end, message: "找不到完整的样例区段 " + name)
   let indent = source-lines.at(start).position("//")
   let lines = source-lines.slice(start + 1, end)
   lines.map(line => line.slice(calc.min(indent, line.len()))).join("\n").trim()
 }
 
-// 编辑示例时在 #xxx-code 上使用“转到定义”，或搜索 #let xxx-code。
-// 定义下方的 // region xxx 至 // endregion xxx 同时生成图表和代码展示。
+// 每个样例的代码变量与对应的 region 区段相邻，便于通过“转到定义”定位。
+// 区段内的代码同时用于渲染图表和展示源代码。
 #let example-code(name, size: 9pt, leading: 0.48em) = {
   let code = raw(example-source(name), lang: "typ", block: true)
   if size == auto { return code }
@@ -77,7 +78,6 @@
 }
 
 #cover(
-  [策划案设计手册],
   kicker: [DocDes #h(3mm) / #h(3mm) Docs Design],
   subtitle: [Diagram Manual],
 )
@@ -93,7 +93,7 @@
 
 #eyebrow[样例  /  《怪物猎人：崛起》  /  狩猎与装备成长]
 
-循环流程以闭合路径表示重复执行的活动。@fig:hunt-loop 的主路径连接六个环节，虚线分支表示素材不足时的返回路径。
+`game-loop` 将节点连接为闭合路径。@fig:hunt-loop 的主路径包含六个环节，虚线表示素材不足时的返回路径。
 
 #v(3mm)
 #let hunt-loop-code = example-code("hunt-loop", size: auto)
@@ -125,7 +125,7 @@
 #pagebreak(weak: true)
 == 环形布局与分支
 
-`game-loop` 从正上方开始，按声明顺序顺时针排列节点，并将末尾节点连接至起点。
+`game-loop` 按声明顺序排列节点。首个节点位于正上方，其余节点沿顺时针方向排列，末节点与首节点相连。
 
 #show raw: set text(font: ("DejaVu Sans Mono", "LXGW WenKai Lite"), size: 9.5pt)
 #show raw.where(block: true): it => block(
@@ -135,7 +135,7 @@
 
 #hunt-loop-code
 
-`branch` 定义主循环之外的条件分支。@fig:hunt-loop 中，素材不足时，流程从“获取素材”返回“承接任务”。
+`branch` 定义主循环之外的条件分支。@fig:hunt-loop 中的虚线表示素材不足时，流程从“获取素材”返回“承接任务”。
 
 == 节点与连线
 
@@ -153,7 +153,7 @@
   })
   let nodes = (
     ("a", "行动", ":action", [默认节点类型]),
-    ("b", "奖励", ":reward", [淡米黄底，金色边框]),
+    ("b", "奖励", ":reward", [淡米黄色底，金色边框]),
     ("c", "目标", ":goal", [浅蓝底，蓝色边框]),
   ).map(((id, label, kind, note)) => (
     node-sample(id, label, kind),
@@ -172,7 +172,7 @@
     (line-sample(edge("a", "b", dashed: true)),
      "edge(\"a\", \"b\", dashed: true)", [虚线（默认为实线）]),
     (line-sample(branch("a", "b", [达标])),
-     "branch(\"a\", \"b\", [达标])", [虚线中间标注分支条件]),
+     "branch(\"a\", \"b\", [达标])", [虚线中点标注分支条件]),
   )
   syntax-guide((31mm, 1fr, 45mm), (11mm, nodes), (9mm, arrows), (9mm, dashed-lines))
 }
@@ -224,7 +224,7 @@
   columns: (1fr), column-gutter: 10mm,
   row-gutter: 2em,
   [#eyebrow[01  /  状态恢复] #parbreak()
-   白刺破碎触发倒地时，灭尽龙在硬直结束并完成起身动作后恢复行动。其他硬直覆盖倒地反应时，流程跳过起身状态。],
+   白刺破碎触发倒地时，灭尽龙在硬直结束并完成起身动作后恢复行动。样例假定其他硬直覆盖倒地反应时，流程跳过起身状态。],
   [#eyebrow[02  /  循环路径] #parbreak()
    多处棘刺硬化后，灭尽龙咆哮并起飞。俯冲结束时黑刺脱落，状态返回战斗常态。],
 )
@@ -232,9 +232,9 @@
 #pagebreak(weak: true)
 === 条件分支与路径汇合
 
-#eyebrow[样例  /  灭尽龙  /  近身行动]
+#eyebrow[样例  /  《怪物猎人：世界》  /  灭尽龙 · 近身行动]
 
-条件分支根据判断结果确定执行路径。@fig:attack-branch 以简化的近身策略为例，按怒态和目标距离选择动作。各路径在“收招”节点汇合，再返回“战斗常态”。
+条件分支按判断结果选择路径。@fig:attack-branch 以是否发怒和目标距离为条件，示意近身动作的选择。各路径在“收招”节点汇合后返回“战斗常态”。
 
 #let nergigante-ai-code = example-code("nergigante-ai", size: 8.5pt, leading: 0.35em)
 #diagram(caption: [灭尽龙的近身动作选择。蓝色表示普通状态，红色表示发怒状态。])[
@@ -304,7 +304,7 @@
 #let combat-tree = behavior-tree(root)
 // endregion combat-tree
 
-#diagram(caption: [灭尽龙的战斗决策示意。四个分支按优先级从上到下排列，紫色节点“拍击后续”在 @fig:follow-up 中展开。])[#combat-tree] <fig:combat-tree>
+#diagram(caption: [灭尽龙的简化决策模型。四个分支按优先级从上到下排列。紫色节点“拍击后续”在 @fig:follow-up 中展开。])[#combat-tree] <fig:combat-tree>
 
 #v(4mm)
 #grid(
@@ -327,16 +327,16 @@
   )
   let composites = (
     (sample(root), "selector([战斗决策], ..branches)",
-     [子节点失败时检查下一项，任一子节点成功即返回成功。]),
+     [任一子节点成功即返回成功，全部失败则返回失败。]),
     (sample(branches.at(2)), "sequence([近身攻击], ..steps)",
-     [子节点成功时执行下一项，任一子节点失败即返回失败。]),
+     [任一子节点失败即返回失败，全部成功则返回成功。]),
   )
   let leaves = (
     (sample(steps.at(0)), "condition[目标在近处]",
      [表示判断条件。条件成立时返回成功，否则返回失败。]),
     (sample(steps.at(1)), "action[前爪拍击]", [表示一项具体动作。]),
     (sample(steps.at(2)), "subtree[拍击后续]",
-     [标记另图展开的分支。分支内部可使用任意节点类型。]),
+     [标记单独绘制的分支。子树可包含任意类型的节点。]),
   )
   syntax-guide((38mm, 1fr, 50mm), (14mm, composites), (14mm, leaves))
 }
@@ -350,7 +350,7 @@
 #pagebreak(weak: true)
 == 子树引用与路径高亮
 
-`subtree` 在主树中保留分支名称。@fig:combat-tree 的紫色节点与 @fig:follow-up 的根节点同名，前者标出分支位置，后者以选择节点组织三条路径。两幅图分别绘制，组件不按名称自动加载子树。
+`subtree` 在主树中标记子树的引用位置。@fig:combat-tree 的紫色节点与 @fig:follow-up 的根节点同名，前者标出分支位置，后者以选择节点组织三条路径。两幅图分别绘制，组件不按名称自动加载子树。
 
 #let follow-up-code = example-code("follow-up", size: auto)
 #diagram(caption: [“拍击后续”的内部结构。红线标出“怒态追击”分支中的“追加横扫”动作。])[
@@ -377,7 +377,7 @@
 
 @fig:combat-tree 省略 `focus`，所有路径均以默认样式显示。@fig:follow-up 的 `focus: (1, 3)` 从根节点起依次选中第一个分支“怒态追击”和该分支的第三个子节点“追加横扫”。每层序号从 1 开始。
 
-@fig:follow-up 的子树返回成功时，@fig:combat-tree 的“近身攻击”继续执行“收招”。子树返回失败时，该顺序节点跳过“收招”并返回失败。路径高亮仅标示位置，组件不执行决策逻辑。
+路径高亮仅标示节点位置，组件不执行决策逻辑。在样例中，@fig:follow-up 的子树返回成功时，@fig:combat-tree 中的“近身攻击”继续执行“收招”。子树返回失败时，该顺序节点跳过“收招”并返回失败。
 
 #follow-up-code
 
@@ -388,7 +388,7 @@
 
 #eyebrow[样例  /  《陷阵之志》  /  地形分布]
 
-`map2d` 将等长字符串映射为二维网格。@fig:terrain-map 在 8 × 8 网格中表示地形和建筑，E4 对应临水的民用建筑。
+`map2d` 将等长字符串映射为二维网格。@fig:terrain-map 采用 8 × 8 的示意布局，E4 为临水的民用建筑。
 
 // region terrain-map
 #import "src/map-2d.typ": map2d
@@ -484,7 +484,7 @@
   terrain + ("A": mech, "V": enemy), bay,
   overlay: units, cell-size: 16mm,
   legend: ("A": [玩家机甲], "V": [敌方虫群], "C": [民用建筑]),
-  caption: [机甲驻守 C4、E5 和 G6。敌虫分布在北侧、东侧和南侧。],
+  caption: [玩家机甲位于 C4、E5 和 G6。敌方虫群分布在北侧、东侧和南侧。],
 ) <fig:unit-map>
 // endregion unit-map
 
@@ -502,7 +502,7 @@
 // 设施表和虫族表共用按名称选取样例的规则。显示顺序与传入的名称一致。
 #let sample-rows(rows, names) = names.map(name => {
   let row = rows.find(candidate => candidate.first() == name)
-  assert(row != none, message: "找不到示例行 " + repr(name))
+  assert(row != none, message: "找不到样例行 " + repr(name))
   row
 })
 
@@ -570,7 +570,7 @@
 
 === 表头与数据行
 
-`#table-des(表头, 数据行)` 按表头顺序排列字段。每行的字段数须与表头一致。@tab:facility-table 的 `facilities` 包含五条记录，耐久列的数字和文本均加粗并居中。
+`table-des(表头, 数据行)` 按表头顺序排列各列。每行的字段数须与列数一致。@tab:facility-table 使用 `facilities` 中的五条记录，“耐久/HP”列的数值和文本均加粗并居中。
 
 #facility-table-code
 
@@ -585,12 +585,12 @@
   (7.5mm, (
     (required[表头], "([名称], [耐久/HP])", [每项对应一列。]),
     (required[数据行], "(([诊所], 1), ([火炮支援], 2))", [外层数组的每项对应一行。]),
-    ([单行数据], "(([诊所], 1),)", [末尾逗号保留单元素数组。]),
+    ([单行数据], "(([诊所], 1),)", [末尾的逗号表示单元素数组。]),
   )),
   (7.5mm, (
-    ([列宽], "widths: (31mm, 1fr)", [首列定宽，次列占满剩余空间。]),
+    ([列宽], "widths: (31mm, 1fr)", [首列定宽，第二列占据剩余宽度。]),
     ([内边距], "inset: (x: 1.6mm, y: 2.6mm)", [分别指定左右、上下留白。]),
-    ([列底色], "column-fill: (auto, none)", [首列自动配色，次列不填充。]),
+    ([列底色], "column-fill: (auto, none)", [首列自动配色，第二列不填充。]),
     ([列格式], "column-format: (\"耐久/HP\": n => [#n HP])", [按列名匹配，为数值添加单位。]),
   )),
 )
@@ -600,9 +600,9 @@
 
 === 自动配色与数值对齐
 
-`column-fill: auto` 按字段顺序分配底色。数值列自动加粗、居中，文本列默认左对齐。
+`column-fill: auto` 按列顺序分配底色。列内非空值均为数值时，数值自动加粗并居中。文本列默认左对齐。
 
-样例中，AE 表示高级版新增种类，Alpha 表示精英型。伤害按单格基础值计算。
+样例中，AE 表示高级版新增的种类，Alpha 表示精英型。伤害按单格基础值计算。
 
 // 中文名用 Pawns.csv 和 Pawns_ae.csv，按单位的 SkillList 对照攻击脚本。
 // ae_spawner_backend.lua 中的 Burnbug、Shaman、Dung 对应腹足虫、疟原虫、蜣螂。
@@ -670,7 +670,7 @@
 
 #compare-hp-code
 
-`title-fill` 和 `title-color` 分别设置字段名的底色和文字颜色。`column-fill` 按转置前的字段顺序指定底色，转置后每项对应一行。
+`title-fill` 和 `title-color` 分别设置表头的底色和文字颜色。`column-fill` 按转置前的字段顺序指定底色，转置后每项对应一行。
 
 #pagebreak(weak: true)
 == 导入 CSV
@@ -716,7 +716,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 #pagebreak(weak: true)
 == 分段刻度
 
-`column-format` 按列名指定刻度。@tab:csv-table 的 `HP: (steps: 7,)` 接收 0 至 7 的整数，数值决定从左侧起填充的格数。省略该列的格式时仅显示数字。
+`column-format` 按列名设置分段刻度。@tab:csv-table 的 `HP: (steps: 7,)` 接收 0 至 7 的整数，数值决定从左侧起填充的格数。省略该列的格式时仅显示数字。
 
 #let scale-demo-code = example-code("scale-demo", leading: 0.4em)
 // region scale-demo
@@ -743,22 +743,22 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
     图片刻度: (..base, shape: image("assets/scale/heart.svg"),
       empty-shape: image("assets/scale/heart-empty.png")),
   ),
-  caption: [四角星按数值变色，正四面体按序号渐变，圆环使用固定颜色，心形分别使用 SVG 和 PNG。],
+  caption: [四角星按数值变色，正四面体按序号渐变。心形的空心和实心图标分别采用 PNG 和 SVG。],
 ) <tab:scale-demo>
 // endregion scale-demo
 
 === 图形与间距
 
-`shape` 接收 `":rect"`、`":circle"`、`":star"`、`":tetrahedron"`、绘制函数或 `image(...)`。图像保留原色。未填充位置默认留空，`empty-shape` 可为其指定另一幅图像。`size` 指定矩形高度或图形最大边长，默认 2.2 mm。`gap` 指定间距，默认 0.8 mm。
+`shape` 接收 `":rect"`、`":circle"`、`":star"`、`":tetrahedron"`、绘制函数或 `image(...)`。图像保留原色。使用图像时，未填充位置默认留空，可由 `empty-shape` 指定图像。`size` 指定矩形高度或图形最大边长，默认 2.2 mm。`gap` 指定间距，默认 0.8 mm。
 
 === 颜色与标签
 
-`color` 和 `empty-color` 分别控制已填充和未填充的刻度，均接受颜色或函数。每格的参数 `s` 包含原值 `value`、总格数 `steps`、从 1 开始的序号 `index`、填充状态 `active` 和实际尺寸 `size`。绘制函数另通过 `s.fill` 取得颜色。`format` 接收原值，仅修改右侧标签。
+`color` 和 `empty-color` 分别设置已填充和未填充刻度的颜色，均接收颜色或函数。每格的参数 `s` 包含原值 `value`、总格数 `steps`、从 1 开始的序号 `index`、填充状态 `active` 和实际尺寸 `size`。绘制函数另通过 `s.fill` 取得颜色。`format` 接收原值，仅修改右侧标签。
 
 #scale-demo-code
 
 独立排版时，`#import "src/segmented-scale.typ": segmented-scale` 导入刻度组件。\
-`#segmented-scale(5, ..base, shape: ":star", color: by-value)` 复用 @tab:scale-demo 的配置。
+`#segmented-scale(5, ..base, shape: ":star", color: by-value)` 沿用 @tab:scale-demo 的配置。
 
 #pagebreak(weak: true)
 = 时间轴设计
@@ -769,7 +769,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #eyebrow[样例  /  《街头霸王 6》  /  春丽 · 站立中拳（5MP）]#footnote[帧数据取自 #link("https://sf6-frame.app/character/chunli")[SF6 Frame Data]（2026-08-12）与 #link("https://dood.gg/en/street-fighter-6/chunli/frames/")[dood]。分格与配色参考 #link("https://twitter.com/StreetFighter/status/1570850003559632903")[训练模式 Frame Meter]。]
 
-站立中拳的前摇、判定和收招分别占 4、4 和 10 格。样例假设第 5 帧接触对手，春丽未取消动作。双方接触时的停顿不计入帧序号。
+站立中拳的前摇、判定和收招分别持续 4、4 和 10 帧。样例假设第 5 帧接触对手，春丽未取消动作。接触时的停顿不计入帧序号。
 
 #let frame-meter-code = example-code("frame-meter", size: 9pt, leading: 0.52em)
 // region frame-meter
@@ -793,7 +793,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 春丽在第 19 帧恢复行动。普通命中时比对手早 6 帧（+6 F），攻击被防御时早 1 帧（+1 F）。
 
-=== 源码
+=== 调用语法
 
 #frame-meter-code
 
@@ -801,7 +801,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 == 离散时间轴参数
 
-两种模式均由 `track` 定义轨道，支持时长元组、固定区间 `interval` 和事件 `event`。离散模式下，同轨区间可相邻或留空，不能重叠。
+离散与连续模式均使用 `track` 定义轨道，支持时长元组、固定区间 `interval` 和事件 `event`。离散模式下，同一轨道的区间可相邻或留空，不能重叠。
 
 #syntax-guide(
   (21mm, 67mm, 1fr), first-heading: [用途],
@@ -812,14 +812,14 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
     ([列标题], "unit: [帧], notes: [可行动帧]", [分别设置左侧单位与右侧备注列标题，默认均为 `[]`。]),
   )),
   (12mm, (
-    (required[轨道名称], "track([春丽 · 5MP], (4, [前摇]))", [名称位于轨道左侧，其后各参数定义区间。]),
+    (required[轨道名称], "track([春丽 · 5MP], (4, [前摇]))", [名称位于轨道左侧，其后各项定义区间或事件。]),
     ([起始位置], "start: 1", [首段按时长排列时，默认从第 1 格开始。]),
     ([时长元组], "(4, [判定], \":chapter-red\")",
       [依次为#required[格数]、#required[标签]和颜色。格数为正整数，默认颜色为 `":klein-blue"`。]),
     ([固定区间], "interval(5, 8, [判定])",
       [依次为#required[起点]、#required[终点]和#required[标签]。后续时长段从第 9 格开始。]),
-    ([单格事件], "event(5, [])", [#required[格号]与#required[标签]指定事件。默认填充红格，`marker` 可改为格内标记。]),
-    ([区间颜色], "color: \":chapter-red\"", [`interval` 和 `event` 均支持预设色名和 Typst 颜色值。]),
+    ([单格事件], "event(5, [])", [#required[格号]与#required[标签]指定事件。默认填充红格，`marker` 可指定格内标记。]),
+    ([颜色], "color: \":chapter-red\"", [`interval` 和 `event` 均支持预设色名和 Typst 颜色值。]),
   )),
   (12mm, (
     ([下一格], "attack.next", [末段结束后的首个格号。空轨道的该字段为 `none`。]),
@@ -838,11 +838,11 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 #pagebreak(weak: true)
 == 连续时间轴
 
-时长段从上一项的终点开始。同轨重叠区间自动分层。瞬时事件默认以实心菱形标记。
+连续模式按时长绘制区间。同一轨道的重叠区间自动分层。瞬时事件默认以实心菱形标记。
 
 #eyebrow[样例  /  《荣耀战魂》  /  看守者 · 蓄力肩撞]#footnote[#link("https://www.ubisoft.com/en-us/game/for-honor/news-updates/5Duu7qaxxPO4dhbIQ7Y3jO/patch-126")[Ubisoft 补丁 1.26] 指出松开破防键后最多仍有 100 ms 可取消。另见 For Honor Info Hub 的#link("https://forhonorinfohub.com/character?=1")[招式表]与#link("https://forhonorinfohub.com/generalinfo")[佯攻规则]。]
 
-样例以肩撞起手为零点。命中与受控区间假设肩撞未取消、目标未撞墙且未受其他攻击干扰。
+样例以肩撞起手为零点，假设肩撞未取消、目标未撞墙且未受其他攻击干扰。
 
 #let shoulder-bash-code = example-code("shoulder-bash", size: 8.6pt, leading: 0.32em)
 // region shoulder-bash
@@ -865,7 +865,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 ) <fig:shoulder-bash>
 // endregion shoulder-bash
 
-=== 源码
+=== 调用语法
 
 #shoulder-bash-code
 
@@ -873,7 +873,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
   (20mm, 72mm, 1fr), first-heading: [用途],
   (5.1mm, (
     ([时间模式], "mode: \":continuous\"", [按时间差定位，默认单位为 `ms`。]),
-    (required[时间范围], "(0, 2400)", [从零开始时可简写为 `2400`，支持小数。]),
+    (required[时间范围], "(0, 2400)", [起点为 0 时可简写为 `2400`，支持小数。]),
     (required[轨道], "track([目标], start: quick, ..items)", [#required[名称]后可设起点，默认为 0。]),
     ([固定区间], "interval(0, t - 300, [取消窗口])", [#required[终点]与#required[起点]之差为时长。#required[标签]居中。]),
     ([瞬时事件], "event(full, [命中])", [依次为#required[时刻]和#required[标签]。标记不占时长。]),
@@ -1006,7 +1006,7 @@ $ <eq:strength-growth>
 
 == 曲线绘制
 
-`plot-des(samples, data)` 按数据组绘制曲线。字典的键用作图例文字，颜色与线型按组对应。
+`plot-des` 按组绘制曲线，字典键用作图例文字。默认值 `grid: true` 显示双向网格。
 
 #let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.36em)
 // region growth-plot
@@ -1027,7 +1027,7 @@ $ <eq:strength-growth>
 )
 // endregion growth-plot
 
-#diagram(caption: [Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。])[#growth-plot] <fig:growth-plot>
+#diagram(caption: [Tifa 的模拟力量成长曲线。初始力量设为 $S_1 = 11$，各级力量按 @eq:strength-growth 计算。])[#growth-plot] <fig:growth-plot>
 
 === 调用语法
 
@@ -1040,12 +1040,12 @@ $ <eq:strength-growth>
     (required[绘图数据], "growth", [`data` 接收纵坐标数组、函数或字典。]),
   )),
   (5.3mm, (
-    ([坐标轴], "x: (label: [等级], ticks: 10)", [设置标题与主刻度间隔。`y` 用法相同。]),
+    ([坐标轴], "x: (label: [等级], ticks: 10)", [轴标题与主刻度间隔。`y` 用法相同。]),
     ([主刻度线], "x: (major-ticks: none)", [隐藏主刻度线，保留数字和网格。]),
     ([曲线颜色], "color: \":klein-blue\"", [单值统一配色，数组按曲线顺序配色。]),
     ([线型], "style: (\":-\", \":--\", \":-.\", \":..\")", [依次表示实线、虚线、点划线和点线。]),
     ([次刻度线], "x: (minor-ticks: true, minor: 4)", [相邻主刻度间插入四个次刻度。]),
-    ([网格], "grid: \":horizontal\" / \":vertical\"", [横向 / 纵向。`true` 双向，`false` 关闭。]),
+    ([网格], "grid: \":horizontal\"  // 横向", [`":vertical"` 纵向，`false` 关闭网格。]),
     ([图例位置], "legend: \":top-left\"", [图例位于图内左上角。`none` 隐藏图例。]),
     ([绘图尺寸], "size: (90%, 66mm)", [依次指定坐标框的宽度和高度。]),
   )),
@@ -1055,7 +1055,7 @@ $ <eq:strength-growth>
 
 == 数据点标记
 
-`marker` 指定采样点的形状。各形状默认空心，名称末尾加 `-fill` 表示实心。默认值 `auto` 与 `":auto"`、`":empty"` 均隐藏标记。`style: ":empty"` 关闭连线，保留标记。
+`plot-des` 的 `marker` 参数指定采样点形状。标记默认空心，后缀 `-fill` 表示实心。默认值 `auto`、`":auto"` 和 `":empty"` 均隐藏标记。`style: ":empty"` 仅关闭连线。
 
 #let marker-plot-code = example-code("marker-plot", leading: 0.42em)
 #diagram(caption: [圆形、三角形与五角星分别配合实线、虚线和点线，方形仅标示采样点。])[
@@ -1094,7 +1094,7 @@ $ <eq:strength-growth>
   )
   grid(
     columns: (24mm, 39mm, 46mm, 1fr), rows: 7mm, align: left + horizon,
-    eyebrow[形状], eyebrow[空心标记], eyebrow[实心标记], eyebrow[颜色与尺寸示例],
+    eyebrow[形状], eyebrow[空心标记], eyebrow[实心标记], eyebrow[颜色与尺寸样例],
     grid.hline(stroke: 0.6pt + rule),
     ..rows.map(((label, name, spec)) => (
       label, marker-key(name), marker-key(name + "-fill"), raw(spec, lang: "typc"),
@@ -1151,7 +1151,7 @@ $ <eq:base-damage>
 
 == 内置色带
 
-`heatmap-des` 的 `color` 参数同时指定图面和色标的配色，默认值为 `":docdes"`。下列色带按默认方向从低值到高值排列。
+`heatmap-des` 的 `color` 参数同时指定绘图区和色标的配色，默认值为 `":docdes"`。下列色带按默认方向从低值到高值排列。
 
 #let heatmap-swatches = {
   import "src/formula.typ": heat-colors, heat-palette, heat-image
@@ -1234,7 +1234,7 @@ $ <eq:base-damage>
       (required[`f`], [—], [二元函数 `f(x, y)` 返回有限数值。]),
       ([`samples`], [`auto`],
         [端点均为整数时逐整数采样，否则取 128 点。两轴可共用一个点数或分别指定 `(nx, ny)`，每轴至少 2 点。]),
-      ([`title`], [`[]`], [标题在整图上方居中，范围包含坐标轴和色标。]),
+      ([`title`], [`[]`], [标题在图上方居中，居中范围包含坐标轴和色标。]),
       ([`size`], [`auto`], [坐标框默认宽高为 `(100%, 94mm)`，不含轴标题和色标。]),
     ),
     group([坐标轴],
@@ -1249,13 +1249,13 @@ $ <eq:base-damage>
     ),
     group([色标],
       ([`colorbar`], [`auto`], [默认显示在右侧，`none` 隐藏。]),
-      field([`label`], [`[]`], [色标标题在色条上方居中。]),
+      field([`label`], [`[]`], [标题在色标上方居中。]),
       field([`range`], [`auto`],
         [超出 `(下限, 上限)` 的值使用端点颜色。默认取刻度数组首尾值，未指定数组时取采样极值。]),
       field([`ticks`], [`auto`], [正数指定间隔，数组指定位置。`none` 隐藏刻度线和数字。]),
     ),
     group([颜色映射],
-      ([`color`], [`":docdes"`], [内置色带名、至少两种颜色组成的数组或 Typst 渐变。]),
+      ([`color`], [`":docdes"`], [内置色带名称、至少含两种颜色的数组或 Typst 渐变。]),
       ([`norm`], [`":linear"`],
         [平方根映射突出低值差异。对数映射要求采样值与色标端点均为正数。`":rev"` 反转色带，刻度位置不变。与对数映射组合时取 `(":log", ":rev")`。]),
     ),
@@ -1322,7 +1322,7 @@ $ <eq:base-damage>
 
 === 调用语法
 
-`density-des` 将每格的权重除以所在列的总权重，得到该格的概率。百分比最多保留一位小数。`<0.1%` 表示概率大于 0 且低于 0.1%，`0%` 表示该取值不可能出现。
+`density-des` 将每格的权重除以所在列的总权重，得到该格的概率。百分数最多保留一位小数。`<0.1%` 表示概率大于 0 且小于 0.1%，`0%` 表示该格权重为 0。
 
 #strength-density-code
 
@@ -1374,7 +1374,7 @@ $ <eq:base-damage>
 
 == CSV 接口
 
-`csv` 读取数据矩阵。首行和首列分别标记横、纵坐标时，采样函数可按坐标查表。`heatmap-des` 根据采样函数的返回值为方格着色。
+`csv` 读取数据矩阵。首行和首列分别记录横、纵坐标时，采样函数可按坐标查表。`heatmap-des` 根据采样函数的返回值为方格着色。
 
 #eyebrow[样例  /  《最终幻想 VII》  /  Tifa 的极限槽]
 
@@ -1447,6 +1447,6 @@ $ <eq:limit-efficiency>
 
 === 导入与绘制
 
-`row-type: dictionary` 将首行解析为列名，其余各行读为字典。`gains` 以受击次数为行索引。`efficiency` 将坐标转为字符串查表，再将槽值换算为百分数。`#limit-map` 输出 @fig:limit-map。
+`csv` 在 `row-type: dictionary` 模式下将首行解析为列名，其余各行解析为字典。`gains` 以受击次数为行索引。`efficiency` 将坐标转换为字符串后查表，再将槽值换算为百分数。`#limit-map` 输出 @fig:limit-map。
 
 #limit-map-code

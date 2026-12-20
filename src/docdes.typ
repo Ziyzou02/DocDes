@@ -5,11 +5,18 @@
 #let is-cover() = query(<docdes-cover>).any(mark => mark.location().page() == here().page())
 #let separator = context line(length: 19mm, stroke: 1.2pt + if is-cover() { cover-frame } else { accent })
 
+// 自动日期保留 PDF 的编译时间，页眉只显示年月日。
+#let header-date(date, font-date) = {
+  if date == none { return [] }
+  let day = if date == auto { datetime.today() } else { date }
+  text(font: font-date, size: 11.5pt, fill: muted, tracking: 0.02em,
+    day.display("[year] / [month] / [day]"))
+}
+
 #let running-head(date, font-date) = grid(
   columns: (1fr, auto), align: horizon, row-gutter: 1mm,
   logo,
-  text(font: font-date, size: 11.5pt, fill: muted, tracking: 0.02em,
-    date.display("[year] / [month] / [day]")),
+  header-date(date, font-date),
   grid.cell(colspan: 2, rect(width: 100%, height: 2pt, fill: header-gradient)),
 )
 
@@ -83,7 +90,7 @@
 #let docdes(
   title: none,
   author: (),
-  date: datetime.today(),
+  date: auto,
   margin: (x: 22mm, top: 32mm, bottom: 25mm),
   font-zh: "LXGW WenKai Lite",
   font-en: "Times New Roman",
@@ -92,7 +99,7 @@
   contents-gap: 4mm,
   body,
 ) = {
-  set document(title: title, author: author)
+  set document(title: title, author: author, date: date)
   set text(
     lang: "zh", region: "CN", size: 11.8pt, fill: body-color,
     font: ((name: font-en, covers: "latin-in-cjk"), font-zh),
@@ -160,26 +167,39 @@
   ),
 )
 
-// 封面和目录均可省略。最后一个前置部分结束后重置逻辑页码，目录和页脚共用此计数。
+// 封面署名沿用文档作者顺序，长名单在姓名栏内换行。
+#let cover-authors(authors) = grid(
+  columns: (auto, auto, 1fr), column-gutter: 4mm, align: horizon,
+  text(11pt, tracking: 0.18em, fill: muted, [作者]),
+  line(length: 10mm, stroke: 0.9pt + cover-accent),
+  text(15pt, fill: ink, authors.join("、")),
+)
+
+#let cover-heading(kicker, title, subtitle, authors) = {
+  let rows = (
+    if kicker != none { cover-label(kicker) },
+    if title != none { text(54pt, weight: 500, tracking: 0.06em, fill: ink, title) },
+    if subtitle != none { cover-label(subtitle, large: true) },
+    if authors.len() > 0 { cover-authors(authors) },
+  )
+  grid(columns: (1fr,), row-gutter: 7mm, ..rows.filter(row => row != none))
+}
+
+// 封面和目录均可省略。目录和页脚共用从正文首页开始的逻辑页码。
 #let start-body() = {
   pagebreak(weak: true)
   counter(page).update(1)
 }
 
-/// 封面可单独使用，插图放在调用方，方便替换项目素材。
-#let cover(title, kicker: none, subtitle: none, artwork: none, intro: none) = {
+/// 封面默认读取文档标题和作者，位置参数仅覆盖封面标题。
+#let cover(kicker: none, subtitle: none, artwork: none, intro: none, ..args) = {
+  let titles = args.pos()
+  assert(args.named() == (:) and titles.len() <= 1, message: "cover 至多接受一个位置参数作为封面标题")
   pagebreak(weak: true)
   set page(numbering: none)
   [#metadata(none) <docdes-cover>]
   v(0.45fr)
-  grid(
-    columns: (1fr,), row-gutter: 7mm,
-    ..(
-      if kicker != none { cover-label(kicker) },
-      text(54pt, weight: 500, tracking: 0.06em, fill: ink, title),
-      if subtitle != none { cover-label(subtitle, large: true) },
-    ).filter(item => item != none),
-  )
+  context cover-heading(kicker, titles.at(0, default: document.title), subtitle, document.author)
   if artwork != none {
     v(0.8fr)
     artwork

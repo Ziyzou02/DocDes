@@ -10,7 +10,7 @@
   font-en: "Times New Roman",
   font-date: "Segoe Script",
   font-page: "Segoe Script",
-  contents-gap: 2.5mm,
+  contents-gap: 2.2mm,
 )
 
 // 源码和 CSV 预览统一换行符，兼容 Windows 与 Unix 文件。
@@ -765,7 +765,7 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 == 离散时间轴
 
-`timeline` 将整数区间划分为等宽方格。各轨道共用横轴，支持按时长或起止位置排列区间。
+`timeline` 默认采用离散模式，将整数区间划分为等宽方格。各段可按时长或起止位置排列。
 
 #eyebrow[样例  /  《街头霸王 6》  /  春丽 · 站立中拳（5MP）]#footnote[帧数据取自 #link("https://sf6-frame.app/character/chunli")[SF6 Frame Data]（2026-08-12）与 #link("https://dood.gg/en/street-fighter-6/chunli/frames/")[dood]。分格与配色参考 #link("https://twitter.com/StreetFighter/status/1570850003559632903")[训练模式 Frame Meter]。]
 
@@ -773,18 +773,18 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #let frame-meter-code = example-code("frame-meter", size: 9pt, leading: 0.52em)
 // region frame-meter
-#import "src/timeline.typ": timeline, track, interval
+#import "src/timeline.typ": timeline, track, interval, event
 
 #let attack = track([春丽 · 5MP], note: auto,
   (4, [前摇], rgb("#159c69")),
   (4, [判定], ":chapter-red"),
   (10, [收招], rgb("#3270cf")),
 )
-#let contact = interval(5, 5, [], color: ":chapter-red")
+#let contact = event(5, [])
 #let hit = track([对手 · 受击], contact, (19, [受击硬直], rgb("#f2b62a")), note: auto)
 #let guard = track([对手 · 防御], contact, (14, [防御硬直], ":amber"), note: auto)
 
-#timeline(30, attack, hit, guard,
+#timeline(30, mode: ":discrete", attack, hit, guard,
   unit: [帧], notes: [可行动帧], ticks: 1, height: 5mm, empty: rgb("#dce5eb"),
   guide: (attack.next, hit.next, guard.next),
   caption: [对手轨道中的红格标记接触帧，虚线标记各轨道的首个可行动帧。],
@@ -799,13 +799,14 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 
 #pagebreak(weak: true)
 
-== 时间轴参数
+== 离散时间轴参数
 
-`timeline` 设置各轨道共用的范围和刻度。`track` 定义单条轨道的区间与备注。同一轨道内的区间可相邻或留空，不能重叠或超出时间轴范围。
+两种模式均由 `track` 定义轨道，支持时长元组、固定区间 `interval` 和事件 `event`。离散模式下，同轨区间可相邻或留空，不能重叠。
 
 #syntax-guide(
   (21mm, 67mm, 1fr), first-heading: [用途],
-  (12mm, (
+  (10mm, (
+    ([时间模式], "mode: \":discrete\"", [默认模式。每格对应一个整数位置。]),
     (required[时间范围], "timeline((1, 30), attack)", [闭区间 `(1, 30)` 可简写为 `30`。起点可为零或负数。]),
     (required[轨道列表], "timeline(30, attack, hit, guard)", [至少一条轨道，按传入顺序从上到下排列。]),
     ([列标题], "unit: [帧], notes: [可行动帧]", [分别设置左侧单位与右侧备注列标题，默认均为 `[]`。]),
@@ -813,12 +814,12 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
   (12mm, (
     (required[轨道名称], "track([春丽 · 5MP], (4, [前摇]))", [名称位于轨道左侧，其后各参数定义区间。]),
     ([起始位置], "start: 1", [首段按时长排列时，默认从第 1 格开始。]),
-    ([连续时长], "(4, [判定], \":chapter-red\")",
+    ([时长元组], "(4, [判定], \":chapter-red\")",
       [依次为#required[格数]、#required[标签]和颜色。格数为正整数，默认颜色为 `":klein-blue"`。]),
     ([固定区间], "interval(5, 8, [判定])",
       [依次为#required[起点]、#required[终点]和#required[标签]。后续时长段从第 9 格开始。]),
-    ([单格事件], "interval(5, 5, [])", [起止格相同。`[]` 隐藏标签。]),
-    ([区间颜色], "color: \":chapter-red\"", [`interval` 的填充色，支持预设色名和 Typst 颜色值。]),
+    ([单格事件], "event(5, [])", [#required[格号]和#required[标签]指定单格事件。默认红色，`[]` 隐藏标签。]),
+    ([区间颜色], "color: \":chapter-red\"", [`interval` 和 `event` 均支持预设色名和 Typst 颜色值。]),
   )),
   (12mm, (
     ([下一格], "attack.next", [末段结束后的首个格号。空轨道的该字段为 `none`。]),
@@ -831,6 +832,55 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
     ([方格高度], "height: 7mm", [指定各轨道的方格高度，默认为 `7mm`。]),
     ([空格底色], "empty: rgb(\"#dce5eb\")", [未被区间覆盖的方格采用此颜色，默认为浅灰蓝色。]),
     ([图注], "caption: [说明]", [指定图注时自动编号。`[]` 仅显示图号，默认值 `none` 省略图号和图注。]),
+  )),
+)
+
+#pagebreak(weak: true)
+== 连续时间轴
+
+连续模式下，时长段从上一项的终点开始。菱形标记瞬时事件。同轨重叠区间自动分层。
+
+#eyebrow[样例  /  《荣耀战魂》  /  看守者 · 蓄力肩撞]#footnote[#link("https://www.ubisoft.com/en-us/game/for-honor/news-updates/5Duu7qaxxPO4dhbIQ7Y3jO/patch-126")[Ubisoft 补丁 1.26] 指出松开破防键后最多仍有 100 ms 可取消。另见 For Honor Info Hub 的#link("https://forhonorinfohub.com/character?=1")[招式表]与#link("https://forhonorinfohub.com/generalinfo")[佯攻规则]。]
+
+样例以肩撞起手为零点。命中与受控区间假设肩撞未取消、目标未撞墙且未受其他攻击干扰。
+
+#let shoulder-bash-code = example-code("shoulder-bash", size: 8.6pt, leading: 0.36em)
+// region shoulder-bash
+#import "src/timeline.typ": timeline, track, interval, event
+#let (quick, charge, dash) = (700, 1000, 300)
+#let full = charge + dash
+#let cancel(t) = interval(0, t - 300, [可取消], color: rgb("#8051bc"))
+#timeline(2400, mode: ":continuous", height: 5mm,
+  guide: (quick - 300, quick, charge, full),
+  track([速放 · 看守者], (quick, [肩撞]), event(quick, [命中])),
+  track([速放 · 取消], cancel(quick)),
+  track([速放 · 目标], start: quick, (800, [受控 · 800 ms], ":accent")),
+  track([满蓄 · 看守者],
+    (charge, [蓄力]), (dash, [冲撞], ":amber"),
+    event(charge, [霸体生效], color: ":amber"), event(full, [命中]),
+  ),
+  track([满蓄 · 取消], cancel(full)),
+  track([满蓄 · 目标], start: full, (1100, [受控 · 1100 ms], ":accent")),
+  caption: [按预定命中前 300 ms 推算，速放与满蓄的取消窗口最迟分别于 400 ms 和 1000 ms 结束。],
+) <fig:shoulder-bash>
+// endregion shoulder-bash
+
+=== 源码
+
+#shoulder-bash-code
+
+#syntax-guide(
+  (20mm, 72mm, 1fr), first-heading: [用途],
+  (5.4mm, (
+    ([时间模式], "mode: \":continuous\"", [按时间差定位，默认单位为 `ms`。]),
+    (required[时间范围], "(0, 2400)", [从零开始时可简写为 `2400`，支持小数。]),
+    (required[轨道], "track([速放], (quick, [肩撞]))", [#required[名称]后接含#required[时长]和#required[标签]的元组。]),
+    ([固定区间], "interval(0, t - 300, [可取消])", [#required[终点]与#required[起点]之差为时长。#required[标签]居中。]),
+    ([瞬时事件], "event(full, [命中])", [依次为#required[时刻]和#required[标签]。标记不占时长。]),
+  )),
+  (5.4mm, (
+    ([起始时刻], "start: quick", [首项为时长元组时默认从 0 开始。]),
+    ([轨道备注], "note: auto", [自动显示轨道的最晚时刻 `.end`。]),
   )),
 )
 

@@ -1,6 +1,7 @@
 // typst compile --root . tests/timeline.typ build/timeline-test.pdf
 #import "../src/docdes.typ": docdes
-#import "../src/timeline.typ": timeline, track, interval, guide-positions
+#import "../src/timeline.typ": timeline, track, interval, event, layers
+#import "../src/timeline.typ": guide-positions, regular-ticks, axis-marks
 #show: docdes.with()
 
 // 负起点、乱序、相邻区间、单格事件和跨轨复用。
@@ -29,14 +30,16 @@
 
 // 三条轨道分别生成末格之后的编号，备注与参考线直接复用。
 #let attack = track([A], (4, [前摇]), (4, [判定], ":chapter-red"), (10, [收招]), note: auto)
-#let contact = interval(5, 5, [], color: ":chapter-red")
+#let contact = event(5, [])
 #let hit = track([B], contact, (19, [受击硬直], rgb("#f2b62a")), note: auto)
 #let guard = track([C], contact, (14, [防御硬直], ":amber"), note: auto)
 #assert.eq((attack.next, hit.next, guard.next), (19, 25, 20))
 #assert.eq(hit.note, [#25])
 #assert.eq(hit.spans.last().first, 6)
 #assert.eq(attack.spans.at(1).fill, contact.fill)
-#timeline(30, attack, hit, guard, guide: (attack.next, hit.next, guard.next), ticks: 1)
+#timeline(30, mode: ":discrete", attack, hit, guard,
+  guide: (attack.next, hit.next, guard.next), ticks: 1,
+)
 
 #timeline(
   (-3, 3), upper, track([B], pulse, note: [0]),
@@ -56,8 +59,78 @@
 ]
 
 @fig:timeline
+#pagebreak()
+
+#assert.eq(guide-positions((0.5, 0.5, 0), -0.25, 1.25, continuous: true), (0.5, 0))
+
+// 共用端点的持续段同层排列，相交段另起一层。事件不占时长。
+#let sample = track([技能],
+  interval(0.5, 1.25, [恢复]),
+  interval(-0.25, 0.5, [准备]),
+  interval(0.25, 0.75, [并发], color: ":amber"),
+  event(0.5, [释放]), event(-0.25, [起点]), event(1.25, [终点]),
+)
+#let stacked = layers(sample)
+#assert.eq(stacked.levels, 2)
+#assert.eq(stacked.bars.map(b => b.level), (0, 1, 0))
+#assert.eq(stacked.points.map(p => p.first), (-0.25, 0.5, 1.25))
+#assert(stacked.points.all(p => p.first == p.last))
+#assert.eq(stacked.bars.map(b => b.last - b.first), (0.75, 0.5, 0.75))
+#assert.eq(layers(track([相邻], interval(0, 1, []), interval(1, 2, []))).levels, 1)
+#timeline(
+  (-0.25, 1.25), mode: ":continuous", sample, track([空轨道]), unit: [s], ticks: 0.25,
+  guide: (0.5, 0.5, 0), caption: [连续区间与事件],
+) <fig:continuous>
+
+#timeline(1000, mode: ":continuous", track([区间], interval(0, 1000, [])), guide: 400, ticks: none)
+#block(width: 80mm)[
+  #timeline(2.5, mode: ":continuous", height: 5mm, unit: [s], guide: (),
+    track([事件], event(1, [相邻事件甲]), event(1.1, [相邻事件乙])),
+    caption: [],
+  )
+]
+
+// 长时间范围与密集刻度不改变事件坐标，首尾事件标签限制在绘图区内。
+#block(width: 65mm)[
+  #timeline(60000, mode: ":continuous", ticks: 0.5,
+    track([边界], event(0, [开始]), event(60000, [结束])),
+  )
+]
+
+// 同一轨道分别按格号与时间定位。事件只在离散模式占一格。
+#let shared = track([共用], (2, [准备]), event(3, [命中]), (2, [恢复]), note: auto)
+#let endpoints(items) = items.map(s => (s.first, s.last))
+#assert.eq(endpoints(shared.spans), ((1, 2), (3, 3), (4, 5)))
+#assert.eq(endpoints(shared.segments), ((0, 2), (3, 3), (3, 5)))
+#assert.eq((shared.next, shared.end), (6, 5))
+#assert.eq((shared.note, layers(shared).note), ([#6], [#5]))
+#assert.eq(track([空], note: auto).end, none)
+#assert.eq(track([嵌套], interval(0, 5, []), event(1, [])).end, 5)
+#let fractional = track([小数], start: -0.5, (0.25, []), (0.5, []))
+#assert.eq(endpoints(fractional.segments), ((-0.5, -0.25), (-0.25, 0.25)))
+#assert.eq(fractional.spans, none)
+#let tenths = track([小数边界], (0.1, []), (0.2, []))
+#assert.eq(tenths.end, 0.3)
+#assert.eq(guide-positions(tenths.end, 0, 0.3, continuous: true), (0.3,))
+#for mode in (":discrete", ":continuous") {
+  timeline(6, shared, mode: mode, notes: [备注], guide: 3, empty: ":rule")
+}
+
+@fig:continuous
 #context {
+  // 端点由坐标轴单独绘制。密集刻度抽取后仍为原间隔的整数倍。
+  assert.eq(regular-ticks(0, 1, 0.25, 120mm), (0.25, 0.5, 0.75))
+  let dense = regular-ticks(0, 60000, 0.5, 60mm)
+  assert(dense.len() > 0 and dense.len() < 20)
+  assert(dense.all(t => calc.rem(t, 0.5) == 0))
+  let x(t) = t * 100mm
+  assert.eq(axis-marks(0, 1, none, (0.5,), x), ())
+  let marks = axis-marks(0, 1, 0.25, (0.5,), x)
+  assert.eq(marks.filter(m => m.strong).map(m => m.x), (50mm,))
+
+  // 两种模式共用图号，显式空图注同样计数。
   let figures = counter(figure.where(kind: image))
   assert.eq(figures.at(<fig:timeline>), (1,))
-  assert.eq(figures.final(), (2,))
+  assert.eq(figures.at(<fig:continuous>), (3,))
+  assert.eq(figures.final(), (4,))
 }

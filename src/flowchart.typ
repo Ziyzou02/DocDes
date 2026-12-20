@@ -1,4 +1,5 @@
 #import "theme.typ": ink, klein-blue, muted, preset-name, preset-color
+#import "figure.typ": with-caption
 
 // 节点只用圆角矩形。色彩表示它在玩法循环中的作用。
 #let styles = (
@@ -161,7 +162,8 @@
 
 /// 默认按 pos 给出的物理坐标排布。开启 loop 后按声明顺序自动连成一圈。
 #let flowchart(width: 100%, box-size: (36mm, 14mm), radius: 3mm, font-size: 12pt,
-               loop: false, orbit: (59mm, 55mm), ..items) = {
+               loop: false, orbit: (59mm, 55mm), caption: none, ..items) = {
+  show: with-caption.with(caption)
   let (rx, ry) = orbit
   let (w, h) = box-size
   assert(w > 0pt and h > 0pt and rx > 0pt and ry > 0pt, message: "节点尺寸和环半径须为正数")

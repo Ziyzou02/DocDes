@@ -1,4 +1,5 @@
 #import "theme.typ": amber, rule, preset-name, preset-color
+#import "figure.typ": with-caption
 
 // 图形在边长为 size 的正方形内绘制，坐标以左上角为原点。
 #let star(s) = {
@@ -62,8 +63,9 @@
 /// 刻度可独立使用，也可由 table-des 传入同名配置。序号从 1 开始。
 #let segmented-scale(
   value, steps: none, shape: ":rect", empty-shape: auto, color: amber, empty-color: rule,
-  size: 2.2mm, gap: 0.8mm, format: none,
+  size: 2.2mm, gap: 0.8mm, format: none, caption: none,
 ) = {
+  show: with-caption.with(caption)
   assert(type(steps) == int and steps > 0, message: "steps 须为正整数")
   assert(type(value) == int and 0 <= value and value <= steps,
     message: "分段刻度只接受 0 到 " + str(steps) + " 之间的整数，收到 " + repr(value))

@@ -1,4 +1,5 @@
 #import "theme.typ": *
+#import "figure.typ": diagram, render-figure, render-caption
 
 #let logo = image("../assets/docdes.svg", width: 28mm, alt: "DocDes")
 #let is-cover() = query(<docdes-cover>).any(mark => mark.location().page() == here().page())
@@ -78,12 +79,6 @@
   ))
 }
 
-/// 图与表按 kind 独立计数，标签直接绑定到原生 figure。
-#let diagram(description, body, kind: image) = figure(
-  kind: kind, caption: description,
-  block(width: 100%, align(left, body)),
-)
-
 /// A4 策划书。margin 接受 Typst page.margin 支持的长度或字典。
 #let docdes(
   title: none,
@@ -141,16 +136,9 @@
   set figure.caption(separator: h(2mm))
   show figure.where(kind: image): set figure(supplement: supplement-label[图])
   show figure.where(kind: table): set figure(supplement: supplement-label[表])
-  show figure: set block(above: 5mm, below: 4mm)
-  show figure.caption: it => context {
-    if it.supplement == none or it.numbering == none {
-      it
-    } else {
-      align(left, caption[
-        #text(weight: 600, fill: black)[#it.supplement~#it.counter.display(it.numbering)]#it.separator#it.body
-      ])
-    }
-  }
+  show figure.where(kind: table): set block(breakable: true)
+  show figure: render-figure
+  show figure.caption: render-caption
   set table(
     stroke: (x: none, y: 0.55pt + rule),
     inset: (x: 3mm, y: 3.6mm),

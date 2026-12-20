@@ -1,4 +1,5 @@
 #import "theme.typ": ink, klein-blue, preset-color, preset-name
+#import "figure.typ": with-caption
 
 #let paint(value) = {
   value = preset-color(value)
@@ -117,8 +118,9 @@
 /// overlay 与底图共用映射字典，尺寸必须相同。上层的点号始终留空。
 #let map2d(
   tiles, rows, overlay: none, cell-size: 18mm, axes: true, legend: false,
-  fit: ":contain", stroke: 0.6pt + rgb("#859d9a"),
+  fit: ":contain", stroke: 0.6pt + rgb("#859d9a"), caption: none,
 ) = {
+  show: with-caption.with(caption)
   fit = preset-name(fit)
   assert(type(tiles) == dictionary, message: "第一个参数应为字符到地块的字典")
   assert(type(legend) in (bool, dictionary), message: "legend 应为布尔值或图例名称字典")

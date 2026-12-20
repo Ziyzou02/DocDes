@@ -1,4 +1,5 @@
 #import "theme.typ": ink, klein-blue, chapter-red, muted
+#import "figure.typ": with-caption
 
 // 类型名与节点文字分开排版，黑白打印时仍可按类型和上下顺序读图。
 #let styles = (
@@ -24,7 +25,8 @@
 /// 从左向右展开，同一父节点的子项按书写顺序从上到下排列。
 /// focus 是从根开始的子节点序号（从 1 起），只标示路径，不执行 AI。
 #let behavior-tree(root, width: 100%, node-width: 45mm, level-gap: 13mm,
-                   row-gap: 3.25mm, font-size: 10.5pt, focus: (), highlight: chapter-red) = context {
+                   row-gap: 3.25mm, font-size: 10.5pt, focus: (), highlight: chapter-red,
+                   caption: none) = with-caption(caption, context {
   assert(node-width > 0pt and level-gap > 0pt and row-gap >= 0pt and font-size > 0pt,
     message: "行为树的节点宽度、层距、字号须为正值，行距不能为负")
   assert(type(focus) == array, message: "focus 须为子节点序号数组，例如 (2, 1)")
@@ -119,4 +121,4 @@
     let ratio = calc.min(100%, size.width / (tree.w + 2pt) * 100%)
     align(center, scale(x: ratio, y: ratio, reflow: true, pad(1pt, tree.body)))
   }))
-}
+})

@@ -1,4 +1,5 @@
 #import "theme.typ": chapter-red
+#import "figure.typ": with-caption
 #import "segmented-scale.typ": segmented-scale
 
 // 自动配色按原始字段顺序循环，浅底色保证正文颜色仍然清晰。
@@ -177,14 +178,18 @@
 }
 
 /// 支持 table-des(表头, 数据行) 和 table-des(csv(...))。两种写法共用排版参数。
-#let table-des(source, fields: auto, filter: none, sort-by: none, limit: none, ..args) = {
+#let table-des(
+  source, fields: auto, filter: none, sort-by: none, limit: none, caption: auto, ..args,
+) = {
+  show: with-caption.with(caption, kind: table)
   if args.pos().len() > 0 {
     assert(fields == auto and filter == none and sort-by == none and limit == none,
       message: "fields、filter、sort-by 和 limit 用于 CSV 模式")
-    return render-table(source, ..args)
+    render-table(source, ..args)
+  } else {
+    let (headers, rows) = csv-table-data(
+      source, fields: fields, filter: filter, sort-by: sort-by, limit: limit,
+    )
+    render-table(headers, rows, ..args)
   }
-  let (headers, rows) = csv-table-data(
-    source, fields: fields, filter: filter, sort-by: sort-by, limit: limit,
-  )
-  render-table(headers, rows, ..args)
 }

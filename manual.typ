@@ -89,7 +89,7 @@
 
 #v(3mm)
 #let hunt-loop-code = example-code("hunt-loop", size: auto)
-#diagram[狩猎与武器成长的循环关系。#footnote[本图的玩法循环参考樱井政博的视频讲解。]][
+#diagram(caption: [狩猎与武器成长的循环关系。#footnote[本图的玩法循环参考樱井政博的视频讲解。]])[
   // region hunt-loop
   #import "src/flowchart.typ": game-loop, node, branch
 
@@ -180,37 +180,36 @@
 
 状态转换图以节点表示状态，以有向连线表示转换方向。@fig:spike-states 展示灭尽龙的棘刺变化及相应的战斗动作。#footnote[样例采用普通灭尽龙的棘刺机制，各部位的棘刺独立生长。资料来源为 #link("https://monsterhunterwiki.org/wiki/Nergigante_(MHWorld)")[Monster Hunter Wiki]。]
 
-#diagram[实线表示状态转换，虚线表示满足特定条件时触发的全身反应。][
-  // region nergigante
-  #import "src/flowchart.typ": flowchart, node, edge, branch
-  #import "src/theme.typ": chapter-red, klein-blue
+// region nergigante
+#import "src/flowchart.typ": flowchart, node, edge, branch
+#import "src/theme.typ": chapter-red, klein-blue
 
-  #flowchart(
-    box-size: (33mm, 14mm), font-size: 11.5pt,
-    node("ready", [战斗常态], pos: (0mm, 0mm)),
-    node("white", [白刺], pos: (0mm, 104mm), kind: ":goal"),
-    node("black", [黑刺], pos: (63mm, 104mm), fill: rgb("#d0dae3")),
+#flowchart(
+  box-size: (33mm, 14mm), font-size: 11.5pt,
+  node("ready", [战斗常态], pos: (0mm, 0mm)),
+  node("white", [白刺], pos: (0mm, 104mm), kind: ":goal"),
+  node("black", [黑刺], pos: (63mm, 104mm), fill: rgb("#d0dae3")),
 
-    node("break", [白刺破碎], pos: (-63mm, 104mm)),
-    node("down",  [倒地硬直], pos: (-63mm, 52mm), kind: ":reward"),
-    node("rise",  [起身恢复], pos: (-63mm, 0mm), kind: ":reward"),
-    node("roar",  [咆哮起飞], pos: (63mm, 52mm), stroke: chapter-red),
-    node("dive",  [俯冲砸地], pos: (63mm, 0mm), stroke: chapter-red, fill: rgb("#ffded6")),
+  node("break", [白刺破碎], pos: (-63mm, 104mm)),
+  node("down",  [倒地硬直], pos: (-63mm, 52mm), kind: ":reward"),
+  node("rise",  [起身恢复], pos: (-63mm, 0mm), kind: ":reward"),
+  node("roar",  [咆哮起飞], pos: (63mm, 52mm), stroke: chapter-red),
+  node("dive",  [俯冲砸地], pos: (63mm, 0mm), stroke: chapter-red, fill: rgb("#ffded6")),
 
-    edge("ready", "white", label: [棘刺再生]),
-    edge("white", "break", label: [伤害达标]),
-    edge("break", "ready", label: [未触发倒地]),
-    branch("break", "down", [触发倒地], color: klein-blue),
-    edge("down", "rise", label: [硬直结束]),
-    edge("rise", "ready", label: [恢复行动]),
+  edge("ready", "white", label: [棘刺再生]),
+  edge("white", "break", label: [伤害达标]),
+  edge("break", "ready", label: [未触发倒地]),
+  branch("break", "down", [触发倒地], color: klein-blue),
+  edge("down", "rise", label: [硬直结束]),
+  edge("rise", "ready", label: [恢复行动]),
 
-    edge("white", "black", label: [逐渐硬化]),
-    branch("black", "roar", [多处硬化], color: chapter-red),
-    edge("roar", "dive", label: [向猎人俯冲], color: chapter-red),
-    edge("dive", "ready", label: [黑刺脱落], color: chapter-red),
-  )
-  // endregion nergigante
-] <fig:spike-states>
+  edge("white", "black", label: [逐渐硬化]),
+  branch("black", "roar", [多处硬化], color: chapter-red),
+  edge("roar", "dive", label: [向猎人俯冲], color: chapter-red),
+  edge("dive", "ready", label: [黑刺脱落], color: chapter-red),
+  caption: [实线表示状态转换，虚线表示满足特定条件时触发的全身反应。],
+) <fig:spike-states>
+// endregion nergigante
 
 #v(5mm)
 #grid(
@@ -230,7 +229,7 @@
 条件分支根据判断结果确定执行路径。@fig:attack-branch 以简化的近身策略为例，按怒态和目标距离选择动作。各路径在“收招”节点汇合，再返回“战斗常态”。
 
 #let nergigante-ai-code = example-code("nergigante-ai", size: 8.5pt, leading: 0.35em)
-#diagram[灭尽龙的近身动作选择。蓝色表示普通状态，红色表示发怒状态。][
+#diagram(caption: [灭尽龙的近身动作选择。蓝色表示普通状态，红色表示发怒状态。])[
   // region nergigante-ai
   #import "src/flowchart.typ": flowchart, node, edge, branch
   #import "src/theme.typ": chapter-red, muted
@@ -297,7 +296,7 @@
 #let combat-tree = behavior-tree(root)
 // endregion combat-tree
 
-#diagram[灭尽龙的战斗决策示意。四个分支按优先级从上到下排列，紫色节点“拍击后续”在 @fig:follow-up 中展开。][#combat-tree] <fig:combat-tree>
+#diagram(caption: [灭尽龙的战斗决策示意。四个分支按优先级从上到下排列，紫色节点“拍击后续”在 @fig:follow-up 中展开。])[#combat-tree] <fig:combat-tree>
 
 #v(4mm)
 #grid(
@@ -346,7 +345,7 @@
 `subtree` 在主树中保留分支名称。@fig:combat-tree 的紫色节点与 @fig:follow-up 的根节点同名，前者标出分支位置，后者以选择节点组织三条路径。两幅图分别绘制，组件不按名称自动加载子树。
 
 #let follow-up-code = example-code("follow-up", size: auto)
-#diagram[“拍击后续”的内部结构。红线标出“怒态追击”分支中的“追加横扫”动作。][
+#diagram(caption: [“拍击后续”的内部结构。红线标出“怒态追击”分支中的“追加横扫”动作。])[
   // region follow-up
   #import "src/behavior-tree.typ": *
 
@@ -404,12 +403,11 @@
   "~~...FF.",
 )
 
-#diagram[列标采用字母，行标采用数字。网格左上角的坐标为 A1。][
-  #map2d(
-    terrain, bay,
-    legend: (".": [平原], "~": [水域], "F": [森林], "M": [山地], "C": [民用建筑]),
-  )
-] <fig:terrain-map>
+#map2d(
+  terrain, bay,
+  legend: (".": [平原], "~": [水域], "F": [森林], "M": [山地], "C": [民用建筑]),
+  caption: [列标采用字母，行标采用数字。网格左上角的坐标为 A1。],
+) <fig:terrain-map>
 // endregion terrain-map
 
 #pagebreak(weak: true)
@@ -418,7 +416,7 @@
 `map2d` 的第一个参数将字符映射为图像或颜色，第二个参数指定网格布局。替换图像或颜色时，单元格位置保持不变。
 
 #let map-layers-code = example-code("map-layers", size: auto)
-#diagram[上排依次为透明、红色、蓝色和淡米黄色。下排在对应底色上叠加同一山地图标。][
+#diagram(caption: [上排依次为透明、红色、蓝色和淡米黄色。下排在对应底色上叠加同一山地图标。])[
   // region map-layers
   #import "src/map-2d.typ": map2d
 
@@ -474,13 +472,12 @@
   "...V....",
   "........",
 )
-#diagram[机甲驻守 C4、E5 和 G6。敌虫分布在北侧、东侧和南侧。][
-  #map2d(
-    terrain + ("A": mech, "V": enemy), bay,
-    overlay: units, cell-size: 16mm,
-    legend: ("A": [玩家机甲], "V": [敌方虫群], "C": [民用建筑]),
-  )
-] <fig:unit-map>
+#map2d(
+  terrain + ("A": mech, "V": enemy), bay,
+  overlay: units, cell-size: 16mm,
+  legend: ("A": [玩家机甲], "V": [敌方虫群], "C": [民用建筑]),
+  caption: [机甲驻守 C4、E5 和 G6。敌虫分布在北侧、东侧和南侧。],
+) <fig:unit-map>
 // endregion unit-map
 
 === 单元格内的图像叠加
@@ -550,22 +547,18 @@
 ))
 
 #let facility-table-code = example-code("facility-table")
-#diagram(kind: table)[平民建筑按格列出初始耐久，其他设施按单位列出初始 HP。诊所的奖励按单座计算。][
-  // region facility-table
-  #import "src/table-des.typ": table-des
-  #{
-    set text(size: 9.5pt)
-    table-des(
-      ([名称], [耐久/HP], [触发条件], [功能], [特殊说明]),
-      facilities,
-      widths: (31mm, 18mm, 30mm, 45mm, 1fr),
-      inset: (x: 1.6mm, y: 2.6mm),
-      column-fill: (auto, rgb("#fdf6e3"), none, none, none),
-      column-format: ("耐久/HP": value => align(center, text(weight: 700, [#value]))),
-    )
-  }
-  // endregion facility-table
-] <tab:facility-table>
+// region facility-table
+#import "src/table-des.typ": table-des
+#table-des(
+  ([名称], [耐久/HP], [触发条件], [功能], [特殊说明]),
+  facilities,
+  widths: (31mm, 18mm, 30mm, 45mm, 1fr),
+  inset: (x: 1.6mm, y: 2.6mm),
+  column-fill: (auto, rgb("#fdf6e3"), none, none, none),
+  column-format: ("耐久/HP": value => align(center, text(weight: 700, [#value]))),
+  caption: [平民建筑按格列出初始耐久，其他设施按单位列出初始 HP。诊所的奖励按单座计算。],
+) <tab:facility-table>
+// endregion facility-table
 
 === 表头与数据行
 
@@ -574,6 +567,8 @@
 #facility-table-code
 
 === 基本语法
+
+`caption: [说明]` 设置表注。`#table-des(表头, 数据行)<tab:xy_table>` 自动生成表号，正文通过 `@tab:xy_table` 引用。表注和标签均省略时，表格不占用表号。
 
 以下语法以 @tab:facility-table 的前两列为例。方括号表示内容，圆括号内以逗号分隔的各项组成数组。
 
@@ -677,26 +672,26 @@
 #eyebrow[样例  /  《陷阵之志》  /  特殊单位]
 
 #let csv-table-code = example-code("csv-table")
-#diagram(kind: table)[每段橙色刻度表示 1 HP。螯虫首领的“2 / 1”分别表示落点和沿途每格的伤害。疟原虫首领的伤害来自邪恶孢子，两行数值不叠加。][
-  // region csv-table
-  #import "src/table-des.typ": table-des
+// region csv-table
+#import "src/table-des.typ": table-des
 
-  #table-des(
-    csv("data/vek-advanced.csv"),
-    fields: ("名称", "HP", "伤害", "攻击方式或效果"),
-    filter: row => row.展示 == 1,
-    sort-by: "HP",
-    limit: 5,
-    widths: (26mm, 33mm, 18mm, 1fr),
-    inset: (x: 1.8mm, y: 2.4mm),
-    column-fill: (auto, rgb("#fdf6e3"), none, none),
-    column-format: (
-      HP: (steps: 7,),
-      伤害: value => align(center, [#value]),
-    ),
-  )
-  // endregion csv-table
-] <tab:csv-table>
+#table-des(
+  csv("data/vek-advanced.csv"),
+  fields: ("名称", "HP", "伤害", "攻击方式或效果"),
+  filter: row => row.展示 == 1,
+  sort-by: "HP",
+  limit: 5,
+  widths: (26mm, 33mm, 18mm, 1fr),
+  inset: (x: 1.8mm, y: 2.4mm),
+  column-fill: (auto, rgb("#fdf6e3"), none, none),
+  column-format: (
+    HP: (steps: 7,),
+    伤害: value => align(center, [#value]),
+  ),
+  caption: [每段橙色刻度表示 1 HP。螯虫首领的“2 / 1”分别表示落点和沿途每格的伤害。
+    疟原虫首领的伤害来自邪恶孢子，两行数值不叠加。],
+) <tab:csv-table>
+// endregion csv-table
 
 === 文件格式与字段类型
 
@@ -716,34 +711,33 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 `column-format` 按列名指定刻度。@tab:csv-table 的 `HP: (steps: 7,)` 接收 0 至 7 的整数，数值决定从左侧起填充的格数。省略该列的格式时仅显示数字。
 
 #let scale-demo-code = example-code("scale-demo", leading: 0.4em)
-#diagram(kind: table)[四角星按数值变色，正四面体按序号渐变，圆环使用固定颜色，心形分别使用 SVG 和 PNG。][
-  // region scale-demo
-  #import "src/table-des.typ": table-des
+// region scale-demo
+#import "src/table-des.typ": table-des
 
-  #let base = (steps: 7, size: 4.2mm, gap: 0.6mm, empty-color: ":rule")
-  #let by-value(s) = {
-    if s.value <= 2 { ":chapter-red" }
-    else if s.value <= 4 { ":amber" } else { ":accent" }
-  }
-  #let ramp = gradient.linear(rgb("#006ac8"), rgb("#912abe"))
-  #let by-index(s) = ramp.sample((s.index - 1) / calc.max(1, s.steps - 1) * 100%)
-  #let ring(s) = circle(radius: s.size * 0.43, stroke: 1pt + s.fill)
+#let base = (steps: 7, size: 4.2mm, gap: 0.6mm, empty-color: ":rule")
+#let by-value(s) = {
+  if s.value <= 2 { ":chapter-red" }
+  else if s.value <= 4 { ":amber" } else { ":accent" }
+}
+#let ramp = gradient.linear(rgb("#006ac8"), rgb("#912abe"))
+#let by-index(s) = ramp.sample((s.index - 1) / calc.max(1, s.steps - 1) * 100%)
+#let ring(s) = circle(radius: s.size * 0.43, stroke: 1pt + s.fill)
 
-  #table-des(
-    ([四角星], [正四面体], [圆环], [图片刻度]),
-    (1, 3, 5, 7).map(n => (n, n, n, n)),
-    inset: (x: 1.5mm, y: 2mm),
-    column-format: (
-      四角星: (..base, shape: ":star", color: by-value),
-      正四面体: (..base, shape: ":tetrahedron", color: by-index),
-      圆环: (..base, shape: ring, color: rgb("#7358ae"),
-        format: n => [#n/#(base.steps)]),
-      图片刻度: (..base, shape: image("assets/scale/heart.svg"),
-        empty-shape: image("assets/scale/heart-empty.png")),
-    ),
-  )
-  // endregion scale-demo
-] <tab:scale-demo>
+#table-des(
+  ([四角星], [正四面体], [圆环], [图片刻度]),
+  (1, 3, 5, 7).map(n => (n, n, n, n)),
+  inset: (x: 1.5mm, y: 2mm),
+  column-format: (
+    四角星: (..base, shape: ":star", color: by-value),
+    正四面体: (..base, shape: ":tetrahedron", color: by-index),
+    圆环: (..base, shape: ring, color: rgb("#7358ae"),
+      format: n => [#n/#(base.steps)]),
+    图片刻度: (..base, shape: image("assets/scale/heart.svg"),
+      empty-shape: image("assets/scale/heart-empty.png")),
+  ),
+  caption: [四角星按数值变色，正四面体按序号渐变，圆环使用固定颜色，心形分别使用 SVG 和 PNG。],
+) <tab:scale-demo>
+// endregion scale-demo
 
 === 图形与间距
 
@@ -901,7 +895,7 @@ $ <eq:strength-growth>
 )
 // endregion growth-plot
 
-#diagram[Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。][#growth-plot] <fig:growth-plot>
+#diagram(caption: [Tifa 的力量成长曲线。初始力量 $S_1 = 11$，每次升级的力量增量按 @eq:strength-growth 计算。])[#growth-plot] <fig:growth-plot>
 
 === 调用语法
 
@@ -928,7 +922,7 @@ $ <eq:strength-growth>
 `marker` 指定采样点的形状。各形状默认空心，名称末尾加 `-fill` 表示实心。默认值 `auto` 与 `":auto"`、`":empty"` 均隐藏标记。`style: ":empty"` 关闭连线，保留标记。
 
 #let marker-plot-code = example-code("marker-plot", leading: 0.42em)
-#diagram[圆形、三角形与五角星分别配合实线、虚线和点线，方形仅标示采样点。][
+#diagram(caption: [圆形、三角形与五角星分别配合实线、虚线和点线，方形仅标示采样点。])[
   #align(center, block(width: 153mm)[
     // region marker-plot
     #import "src/formula.typ": plot-des
@@ -1008,7 +1002,7 @@ $ <eq:base-damage>
 
 样例采用皮革手套和高级之心的攻击力加成，分别为 13 点和 99 点。根据 @fig:growth-plot 的力量数据，1–99 级的攻击力范围约为 $A_L in [#(attacks.first()), #(attacks.last())]$。
 
-#diagram[基础伤害随攻击力和等级的变化。颜色按对数尺度映射。][#damage-map] <fig:damage-map>
+#diagram(caption: [基础伤害随攻击力和等级的变化。颜色按对数尺度映射。])[#damage-map] <fig:damage-map>
 
 === 调用语法
 
@@ -1176,15 +1170,15 @@ $ <eq:base-damage>
 // endregion strength-probability
 
 #let strength-density-code = example-code("strength-density", leading: 0.42em)
-#diagram[Tifa 在 89 至 99 级的力量分布。每列对应一个等级，每行对应一个力量值。颜色越深，概率越高。][
-  // region strength-density
-  #import "src/formula.typ": density-des
-  #density-des(
-    range(89, 100), range(86, 97), strength-probability,
-    x: [等级 $L$], y: [力量 $S$], cell: 12mm,
-  )
-  // endregion strength-density
-] <fig:strength-density>
+// region strength-density
+#import "src/formula.typ": density-des
+#density-des(
+  range(89, 100), range(86, 97), strength-probability,
+  x: [等级 $L$], y: [力量 $S$], cell: 12mm,
+  caption: [Tifa 在 89 至 99 级的力量分布。
+    每列对应一个等级，每行对应一个力量值。颜色越深，概率越高。],
+) <fig:strength-density>
+// endregion strength-density
 
 === 调用语法
 
@@ -1305,10 +1299,11 @@ $ <eq:limit-efficiency>
   title: [效率 $eta$（%）],
   colorbar: (range: (0, 100), ticks: 20),
   color: ":mako", norm: ":rev", size: (80%, 70mm),
+  caption: [Tifa 的极限槽积累效率。],
 )
 // endregion limit-map
 
-#diagram[Tifa 的极限槽积累效率。][#limit-map] <fig:limit-map>
+#limit-map <fig:limit-map>
 
 === 导入与绘制
 

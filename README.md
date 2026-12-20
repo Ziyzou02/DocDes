@@ -17,26 +17,40 @@ typst compile manual.typ
 
 ## 图表与公式编号
 
-`diagram` 的两个位置参数依次为说明和图表内容。默认按图编号，`kind: table` 按表编号。图、表和公式分别按出现顺序自动计数，插入或移动内容后，编号和标签引用同步更新。图注、表注及正文引用中的“图”“表”“式”使用克莱因蓝，数字保留原色。
+DocDes 分别对图、表和公式按出现顺序编号。标签紧跟组件调用，正文通过 `@标签名` 引用。插入或移动图表后，编号和引用同步更新。图注、表注及正文引用中的“图”“表”“式”使用克莱因蓝，数字保留原色。
+
+`table-des` 的 `caption` 默认为 `auto`。以下自动编号规则由 `#show: docdes.with()` 启用，适用于手写数据和 CSV 输入。独立使用组件时，`caption: none` 可避免表格占用 Typst 的原生表号。
+
+| 写法 | 排版结果 |
+| --- | --- |
+| `#table-des(headers, rows)` | 仅排版表格，不占用表号 |
+| `#table-des(headers, rows)<tab:xy_table>` | 表格下方显示表号，正文通过 `@tab:xy_table` 引用 |
+| `#table-des(headers, rows, caption: [尺寸])` | 显示表号与表注，标签可选 |
+| `#table-des(headers, rows, caption: [])` | 仅显示表号，标签可选 |
+| `#table-des(headers, rows, caption: none)` | 仅输出表体，适用于外层已提供编号的组合排版 |
+
+`flowchart`、`game-loop`、`behavior-tree`、`map2d`、`segmented-scale`、`plot-des`、`heatmap-des` 和 `density-des` 的 `caption` 默认为 `none`。指定 `caption: [说明]` 时显示图号和图注，指定 `caption: []` 时仅显示图号。图表类型由组件决定，`fig:` 和 `tab:` 为标签命名约定。
 
 ```typst
 #import "src/docdes.typ": docdes, diagram
+#import "src/table-des.typ": table-des
 #show: docdes.with()
 
-#diagram[带圆角的矩形][
+#diagram(caption: [带圆角的矩形])[
   #rect(width: 40mm, height: 18mm, radius: 2mm)
 ] <fig:rectangle>
 
-#diagram(kind: table)[矩形尺寸][
-  #table(columns: 2, [宽度], [高度], [40 mm], [18 mm])
-] <tab:dimensions>
+#table-des(
+  ([宽度], [高度]), (([40 mm], [18 mm]),),
+  caption: [矩形尺寸],
+) <tab:dimensions>
 
 $ A = w h $ <eq:area>
 
 @fig:rectangle 的尺寸见 @tab:dimensions，面积按 @eq:area 计算。
 ```
 
-标签紧跟在图表或块级公式之后。`formula` 组件的标签放在首个参数内，例如 `#formula([$ A = w h $ <eq:area>])`。直接排版的 `table-des` 不占用表号。
+`diagram` 为自定义内容或组合图表提供统一编号，默认按图编号，`kind: table` 按表编号。原有的 `#diagram[说明][内容]` 写法仍然有效。组合图表由外层 `diagram` 提供说明时，内部组件省略图注和标签。`formula` 的公式标签位于首个参数内，例如 `#formula([$ A = w h $ <eq:area>])`。
 
 DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 `":blue"`。节点 ID、字段名和图片路径保留原文。Typst 原生值 `auto`、`none`、`true` 和 `false` 无需引号或前缀。
 
@@ -396,6 +410,7 @@ DocDes/
 │   └── limit-gain.csv     积累效率温度图的槽值矩阵
 ├── src/
 │   ├── docdes.typ         页眉页脚、排版规则、封面和目录
+│   ├── figure.typ         图表题注与自动编号
 │   ├── flowchart.typ      圆角节点、箭头、条件分支和 Game Loop
 │   ├── behavior-tree.typ  行为树自动排版与路径高亮
 │   ├── map-2d.typ         字符映射、方格地图、坐标和图例
@@ -407,6 +422,8 @@ DocDes/
 │   ├── docdes.svg         圆体渐变字标
 │   ├── map/               2D 地图示例的透明 SVG 图标
 │   └── scale/             分段刻度的 SVG 与 PNG 图标
+├── tests/
+│   └── captions.typ       图表编号、题注与交叉引用测试
 └── examples/
     ├── game-figures.typ   游戏策划插图示例
     └── strength-density.typ 力量分布独立导出示例

@@ -1,4 +1,5 @@
 #import "theme.typ": ink, muted, rule, klein-blue, preset-color, equation-number
+#import "figure.typ": with-caption
 
 // 两侧预留相同的编号空间。过宽时仅缩小公式，变量说明保持原字号。
 #let numbered-formula(body, size) = layout(area => {
@@ -469,8 +470,9 @@
 #let plot-des(
   samples, data, x: (:), y: (:), color: auto, style: auto,
   marker: auto, marker-stroke: auto,
-  legend: ":outside", size: auto, grid: true, mode: ":line", bins: auto,
+  legend: ":outside", size: auto, grid: true, mode: ":line", bins: auto, caption: none,
 ) = {
+  show: with-caption.with(caption)
   assert(legend in (
     ":top-left", ":top-right", ":bottom-left", ":bottom-right",
     ":outside", ":outside-bottom", none,
@@ -707,8 +709,9 @@
 /// 在两个闭区间上计算 f(x, y)，按从上到下的顺序写入像素。
 #let heatmap-des(
   xs, ys, f, x: (:), y: (:), samples: auto, color: ":docdes",
-  norm: ":linear", colorbar: auto, title: [], size: auto,
+  norm: ":linear", colorbar: auto, title: [], size: auto, caption: none,
 ) = {
+  show: with-caption.with(caption)
   let dimensions = plot-size(size, 94mm)
   if type(samples) != array { samples = (samples, samples) }
   assert(samples.len() == 2, message: "samples 须为 auto、整数或横纵采样数对")
@@ -784,7 +787,8 @@
 }
 
 /// 离散条件分布。方格中的百分比与颜色均表示当前列内的概率。
-#let density-des(xs, ys, weight, x: [], y: [], cell: 12mm) = {
+#let density-des(xs, ys, weight, x: [], y: [], cell: 12mm, caption: none) = {
+  show: with-caption.with(caption)
   let columns = density-columns(xs, ys, weight)
   let font-size = calc.min(10pt, 0.27 * cell)
   set text(size: 10pt, fill: muted, number-width: "tabular")

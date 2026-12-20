@@ -1,5 +1,5 @@
 #import "src/docdes.typ": docdes, cover, contents, diagram
-#import "src/theme.typ": eyebrow, klein-blue, rule
+#import "src/theme.typ": eyebrow, klein-blue, chapter-red, rule
 #import "src/table-des.typ": table-des
 
 #show: docdes.with(
@@ -10,6 +10,7 @@
   font-en: "Times New Roman",
   font-date: "Segoe Script",
   font-page: "Segoe Script",
+  contents-gap: 2.5mm,
 )
 
 // 源码和 CSV 预览统一换行符，兼容 Windows 与 Unix 文件。
@@ -47,6 +48,13 @@
   show raw.where(block: true): set par(leading: leading)
   code
 }
+
+// 星号只标注参数名，调用代码保留可复制的原始语法。
+#let required-mark = super(
+  typographic: false, size: 0.85em, baseline: -0.23em,
+  text(fill: chapter-red, weight: 700, [\*]),
+)
+#let required(name) = box(name + h(0.15em) + required-mark)
 
 // 每组指定行高及条目。分隔线与行数随条目自动调整。
 #let syntax-guide(columns, first-heading: [图示], ..groups) = {
@@ -131,7 +139,7 @@
 
 == 节点与连线
 
-`node` 的前两个参数为唯一 ID 和显示文本。`edge` 依次引用起点和终点的 ID。
+参数名右上角的 #required-mark 表示必填项。`node` 接收#required[唯一 ID]和#required[显示文本]。`edge` 与 `branch` 依次引用#required[起点 ID]和#required[终点 ID]，`branch` 另接收#required[分支条件]。
 
 // 速查图示沿用流程图的节点样式与连线绘制逻辑。
 #{
@@ -144,7 +152,7 @@
     connect(e, t => (29mm * t, 4mm), t => (29mm, 0mm), (0mm, 0mm))
   })
   let nodes = (
-    ("a", "行动", ":action", [默认类型，可省略 `kind`]),
+    ("a", "行动", ":action", [默认节点类型]),
     ("b", "奖励", ":reward", [淡米黄底，金色边框]),
     ("c", "目标", ":goal", [浅蓝底，蓝色边框]),
   ).map(((id, label, kind, note)) => (
@@ -310,7 +318,7 @@
 #pagebreak(weak: true)
 == 节点类型与调用语法
 
-选择节点和顺序节点的首个参数为标签，其后至少包含一个子节点。条件、动作和子树节点只接收标签。组件按声明顺序从上到下排列同级节点。
+各类节点均以#required[标签]为首个参数。选择节点和顺序节点另接收#required[子节点列表]，至少包含一个子节点。同级节点按声明顺序从上到下排列。
 
 // 速查图示仅显示主树中的节点本身，省略其子节点与连线。
 #{
@@ -575,8 +583,8 @@
 #syntax-guide(
   (20mm, 82mm, 1fr), first-heading: [用途],
   (7.5mm, (
-    ([表头], "([名称], [耐久/HP])", [首个参数，每项对应一列。]),
-    ([数据行], "(([诊所], 1), ([火炮支援], 2))", [外层数组中的每一项为一行。]),
+    (required[表头], "([名称], [耐久/HP])", [每项对应一列。]),
+    (required[数据行], "(([诊所], 1), ([火炮支援], 2))", [外层数组的每项对应一行。]),
     ([单行数据], "(([诊所], 1),)", [末尾逗号保留单元素数组。]),
   )),
   (7.5mm, (
@@ -753,6 +761,80 @@ CSV 文件采用 UTF-8 编码，首行列名非空且唯一。组件将空字段
 `#segmented-scale(5, ..base, shape: ":star", color: by-value)` 复用 @tab:scale-demo 的配置。
 
 #pagebreak(weak: true)
+= 时间轴设计
+
+== 离散时间轴
+
+`timeline` 将整数区间划分为等宽方格。各轨道共用横轴，支持按时长或起止位置排列区间。
+
+#eyebrow[样例  /  《街头霸王 6》  /  春丽 · 站立中拳（5MP）]#footnote[帧数据取自 #link("https://sf6-frame.app/character/chunli")[SF6 Frame Data]（2026-08-12）与 #link("https://dood.gg/en/street-fighter-6/chunli/frames/")[dood]。分格与配色参考 #link("https://twitter.com/StreetFighter/status/1570850003559632903")[训练模式 Frame Meter]。]
+
+站立中拳的前摇、判定和收招分别占 4、4 和 10 格。样例假设第 5 帧接触对手，春丽未取消动作。双方接触时的停顿不计入帧序号。
+
+#let frame-meter-code = example-code("frame-meter", size: 9pt, leading: 0.52em)
+// region frame-meter
+#import "src/timeline.typ": timeline, track, interval
+
+#let attack = track([春丽 · 5MP], note: auto,
+  (4, [前摇], rgb("#159c69")),
+  (4, [判定], ":chapter-red"),
+  (10, [收招], rgb("#3270cf")),
+)
+#let contact = interval(5, 5, [], color: ":chapter-red")
+#let hit = track([对手 · 受击], contact, (19, [受击硬直], rgb("#f2b62a")), note: auto)
+#let guard = track([对手 · 防御], contact, (14, [防御硬直], ":amber"), note: auto)
+
+#timeline(30, attack, hit, guard,
+  unit: [帧], notes: [可行动帧], ticks: 1, height: 5mm, empty: rgb("#dce5eb"),
+  guide: (attack.next, hit.next, guard.next),
+  caption: [对手轨道中的红格标记接触帧，虚线标记各轨道的首个可行动帧。],
+) <fig:frame-meter>
+// endregion frame-meter
+
+春丽在第 19 帧恢复行动。普通命中时比对手早 6 帧（+6 F），攻击被防御时早 1 帧（+1 F）。
+
+=== 源码
+
+#frame-meter-code
+
+#pagebreak(weak: true)
+
+== 时间轴参数
+
+`timeline` 设置各轨道共用的范围和刻度。`track` 定义单条轨道的区间与备注。同一轨道内的区间可相邻或留空，不能重叠或超出时间轴范围。
+
+#syntax-guide(
+  (21mm, 67mm, 1fr), first-heading: [用途],
+  (12mm, (
+    (required[时间范围], "timeline((1, 30), attack)", [闭区间 `(1, 30)` 可简写为 `30`。起点可为零或负数。]),
+    (required[轨道列表], "timeline(30, attack, hit, guard)", [至少一条轨道，按传入顺序从上到下排列。]),
+    ([列标题], "unit: [帧], notes: [可行动帧]", [分别设置左侧单位与右侧备注列标题，默认均为 `[]`。]),
+  )),
+  (12mm, (
+    (required[轨道名称], "track([春丽 · 5MP], (4, [前摇]))", [名称位于轨道左侧，其后各参数定义区间。]),
+    ([起始位置], "start: 1", [首段按时长排列时，默认从第 1 格开始。]),
+    ([连续时长], "(4, [判定], \":chapter-red\")",
+      [依次为#required[格数]、#required[标签]和颜色。格数为正整数，默认颜色为 `":klein-blue"`。]),
+    ([固定区间], "interval(5, 8, [判定])",
+      [依次为#required[起点]、#required[终点]和#required[标签]。后续时长段从第 9 格开始。]),
+    ([单格事件], "interval(5, 5, [])", [起止格相同。`[]` 隐藏标签。]),
+    ([区间颜色], "color: \":chapter-red\"", [`interval` 的填充色，支持预设色名和 Typst 颜色值。]),
+  )),
+  (12mm, (
+    ([下一格], "attack.next", [末段结束后的首个格号。空轨道的该字段为 `none`。]),
+    ([轨道备注], "note: auto", [自动显示 `.next`。默认值 `[]` 留空，传入内容可自定义备注。]),
+    ([单条参考线], "guide: attack.next", [在指定格的左边界绘制虚线，高亮对应的可见刻度。默认为 `none`。]),
+    ([多条参考线], "guide: (19, 20, 25)", [数组中的格号须在时间轴范围内。重复格号只绘制一次。]),
+  )),
+  (12mm, (
+    ([刻度间隔], "ticks: 1", [正整数指定标注步长。默认值 `auto` 按宽度调整，`none` 隐藏刻度数字。]),
+    ([方格高度], "height: 7mm", [指定各轨道的方格高度，默认为 `7mm`。]),
+    ([空格底色], "empty: rgb(\"#dce5eb\")", [未被区间覆盖的方格采用此颜色，默认为浅灰蓝色。]),
+    ([图注], "caption: [说明]", [指定图注时自动编号。`[]` 仅显示图号，默认值 `none` 省略图号和图注。]),
+  )),
+)
+
+#pagebreak(weak: true)
 = 公式与可视化
 
 == 公式与变量
@@ -789,11 +871,11 @@ $ <eq:physical-damage>],
 #syntax-guide(
   (26mm, 59mm, 1fr), first-heading: [参数],
   (12mm, (
-    ([公式正文], "$ ... $", [`formula` 的首个位置参数，必填。公式按出现顺序自动编号。]),
+    (required[公式正文], "$ ... $", [公式按出现顺序自动编号。]),
     ([公式字号], "size: 13pt", [默认值为 `16pt`。宽度不足时，组件自动缩小公式，变量说明的字号保持不变。]),
   )),
   (12mm, (
-    ([变量说明], "terms: (($A$, [攻击力]),)", [每项由符号和说明组成，按传入顺序排列。默认值为 `()`，此时不显示说明。]),
+    ([变量说明], "terms: (($A$, [攻击力]),)", [每项由#required[符号]与#required[说明]组成，按传入顺序排列。默认值 `()` 隐藏说明。]),
     ([说明列数], "columns: 3", [默认排为 3 列。说明条目少于指定列数时，每项占一列。]),
   )),
 )
@@ -873,7 +955,7 @@ $ <eq:strength-growth>
 
 == 曲线绘制
 
-`plot-des(samples, data)` 的 `samples` 指定横坐标序列，`data` 接收纵坐标数组、函数或字典。字典的键用作图例文字。`color` 和 `style` 数组按数据组顺序指定颜色与线型。
+`plot-des(samples, data)` 按数据组绘制曲线。字典的键用作图例文字，颜色与线型按组对应。
 
 #let growth-plot-code = example-code("growth-plot", size: 8.5pt, leading: 0.36em)
 // region growth-plot
@@ -887,8 +969,7 @@ $ <eq:strength-growth>
 )
 
 #let growth-plot = plot-des(levels, growth,
-  x: (label: [等级], ticks: 10),
-  y: (label: [力量], ticks: 10),
+  x: (label: [等级], ticks: 10), y: (label: [力量], ticks: 10),
   color: (":blue", ":red", rgb("#008577"), rgb("#992a96")),
   style: (":solid", ":dash", ":dashdot", ":dots"),
   legend: ":top-left", size: (90%, 66mm),
@@ -903,6 +984,10 @@ $ <eq:strength-growth>
 
 #syntax-guide(
   (20mm, 74mm, 1fr), first-heading: [参数],
+  (5.3mm, (
+    (required[采样点], "range(1, 100)", [`samples` 指定横坐标序列。]),
+    (required[绘图数据], "growth", [`data` 接收纵坐标数组、函数或字典。]),
+  )),
   (5.3mm, (
     ([坐标轴], "x: (label: [等级], ticks: 10)", [设置标题与主刻度间隔。`y` 用法相同。]),
     ([主刻度线], "x: (major-ticks: none)", [隐藏主刻度线，保留数字和网格。]),
@@ -1092,6 +1177,9 @@ $ <eq:base-damage>
 
   stack(dir: ttb, spacing: 7mm,
     group([采样与布局],
+      (required[`xs`] + [、] + required[`ys`], [—],
+        [横、纵轴的采样区间，均以 `(下限, 上限)` 表示，端点递增。]),
+      (required[`f`], [—], [二元函数 `f(x, y)` 返回有限数值。]),
       ([`samples`], [`auto`],
         [端点均为整数时逐整数采样，否则取 128 点。两轴可共用一个点数或分别指定 `(nx, ny)`，每轴至少 2 点。]),
       ([`title`], [`[]`], [标题在整图上方居中，范围包含坐标轴和色标。]),

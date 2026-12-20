@@ -55,7 +55,7 @@
   ),
 )
 
-#let contents-row(it, font-page) = {
+#let contents-row(it, font-page, row-gap: 4mm) = {
   let chapter = it.level == 1
   let prefix = it.prefix()
   let size = if chapter { 14.5pt } else { 10.8pt }
@@ -64,7 +64,7 @@
   link(it.element.location(), block(
     width: 100%, breakable: false,
     above: if chapter { 6mm } else { 0pt }, below: 0pt,
-    inset: if chapter { (bottom: 1.5mm) } else { (y: 2mm) },
+    inset: if chapter { (bottom: 1.5mm) } else { (y: row-gap / 2) },
     chapter-row(
       prefix, ruled: chapter, rule-paint: contents-gradient,
       pad(left: indent, grid(
@@ -89,6 +89,7 @@
   font-en: "Times New Roman",
   font-date: "Segoe Script",
   font-page: "Segoe Script",
+  contents-gap: 4mm,
   body,
 ) = {
   set document(title: title, author: author)
@@ -129,7 +130,7 @@
   }
   show heading.where(level: 2): it => section-heading(it.body)
   show outline.entry: it => {
-    if it.element.func() == heading { contents-row(it, font-page) } else { it }
+    if it.element.func() == heading { contents-row(it, font-page, row-gap: contents-gap) } else { it }
   }
   show strong: set text(fill: ink, weight: 650)
   set figure(numbering: two-digits, gap: 2mm)

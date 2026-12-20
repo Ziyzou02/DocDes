@@ -25,11 +25,11 @@ DocDes 分别对图、表和公式按出现顺序编号。标签紧跟组件调�
 | --- | --- |
 | `#table-des(headers, rows)` | 仅排版表格，不占用表号 |
 | `#table-des(headers, rows)<tab:xy_table>` | 表格下方显示表号，正文通过 `@tab:xy_table` 引用 |
-| `#table-des(headers, rows, caption: [尺寸])` | 显示表号与表注，标签可选 |
-| `#table-des(headers, rows, caption: [])` | 仅显示表号，标签可选 |
+| `#table-des(headers, rows, caption: [尺寸])` | 显示表号与表注 |
+| `#table-des(headers, rows, caption: [])` | 仅显示表号 |
 | `#table-des(headers, rows, caption: none)` | 仅输出表体，适用于外层已提供编号的组合排版 |
 
-`flowchart`、`game-loop`、`behavior-tree`、`map2d`、`segmented-scale`、`plot-des`、`heatmap-des` 和 `density-des` 的 `caption` 默认为 `none`。指定 `caption: [说明]` 时显示图号和图注，指定 `caption: []` 时仅显示图号。图表类型由组件决定，`fig:` 和 `tab:` 为标签命名约定。
+`flowchart`、`game-loop`、`behavior-tree`、`map2d`、`segmented-scale`、`timeline`、`plot-des`、`heatmap-des` 和 `density-des` 的 `caption` 默认为 `none`。指定 `caption: [说明]` 时显示图号和图注，指定 `caption: []` 时仅显示图号。图表类型由组件决定，`fig:` 和 `tab:` 为标签命名约定。
 
 ```typst
 #import "src/docdes.typ": docdes, diagram
@@ -52,7 +52,7 @@ $ A = w h $ <eq:area>
 
 `diagram` 为自定义内容或组合图表提供统一编号，默认按图编号，`kind: table` 按表编号。原有的 `#diagram[说明][内容]` 写法仍然有效。组合图表由外层 `diagram` 提供说明时，内部组件省略图注和标签。`formula` 的公式标签位于首个参数内，例如 `#formula([$ A = w h $ <eq:area>])`。
 
-DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 `":blue"`。节点 ID、字段名和图片路径保留原文。Typst 原生值 `auto`、`none`、`true` 和 `false` 无需引号或前缀。
+参数名右上角的 <sup>&#42;</sup> 表示当前调用形式的必填项。DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 `":blue"`。节点 ID、字段名和图片路径保留原文。Typst 原生值 `auto`、`none`、`true` 和 `false` 无需引号或前缀。
 
 ## 定位与编辑示例源码
 
@@ -71,19 +71,21 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | 12 | 表格转置与自定义配色 | `#let compare-hp-code` |
 | 13 | 表 02 导入 CSV | `#let csv-table-code` |
 | 14 | 表 03 分段刻度 | `#let scale-demo-code` |
-| 15 | 式（1）公式调用与公式参数 | `#let physical-formula-code` |
-| 16 | 式（2）与式（3）初始条件与递推关系 | `<eq:attack-growth>`、`<eq:strength-growth>` |
-| 16 | 式（3）的递推函数实现 | `#let strength-path-code` |
-| 16 | 分段函数与区间表 | `#let strength-bands` |
-| 17 | 图 09 成长数据与绘图调用 | `#let growth-plot-code` |
-| 18 | 图 10 数据点标记与内置形状 | `#let marker-plot-code` |
-| 19 | 图 11 二元函数采样 | `#let damage-map-code` |
-| 20 | 内置色带预览与调用语法 | `#let heatmap-swatches` |
-| 21 | 温度图参数与默认值 | `#let heatmap-parameters` |
-| 22 | 图 12 等级与力量分布 | `#let strength-density-code` |
-| 23 | 概率递推、CSV 导入与单步概率分配 | `#let strength-probability-code`、`=== 单步概率分配` |
-| 24 | CSV 接口 · 采样值的计算与文件结构 | `<eq:limit-gain>`、`#let tifa-divisors`、`<eq:limit-efficiency>` |
-| 25 | 图 13 坐标与颜色映射、导入与绘制 | `#let limit-map-code` |
+| 15 | 图 09 离散时间轴与区间标注 | `#let frame-meter-code` |
+| 16 | 时间轴参数与调用语法 | `== 时间轴参数` |
+| 17 | 式（1）公式调用与公式参数 | `#let physical-formula-code` |
+| 18 | 式（2）与式（3）初始条件与递推关系 | `<eq:attack-growth>`、`<eq:strength-growth>` |
+| 18 | 式（3）的递推函数实现 | `#let strength-path-code` |
+| 18 | 分段函数与区间表 | `#let strength-bands` |
+| 19 | 图 10 成长数据与绘图调用 | `#let growth-plot-code` |
+| 20 | 图 11 数据点标记与内置形状 | `#let marker-plot-code` |
+| 21 | 图 12 二元函数采样 | `#let damage-map-code` |
+| 22 | 内置色带预览与调用语法 | `#let heatmap-swatches` |
+| 23 | 温度图参数与默认值 | `#let heatmap-parameters` |
+| 24 | 图 13 等级与力量分布 | `#let strength-density-code` |
+| 25 | 概率递推、CSV 导入与单步概率分配 | `#let strength-probability-code`、`=== 单步概率分配` |
+| 26 | CSV 接口 · 采样值的计算与文件结构 | `<eq:limit-gain>`、`#let tifa-divisors`、`<eq:limit-efficiency>` |
+| 27 | 图 14 坐标与颜色映射、导入与绘制 | `#let limit-map-code` |
 
 `example-code` 的 `size` 和 `leading` 仅控制展示代码的字号和行距。表格的列名与 `column-format` 中的字段名须保持一致。表 01 和虫族表的数据分别位于 `#let facility-data` 与 `#let vek-data`，表 02 的数据位于 [vek-advanced.csv](data/vek-advanced.csv)。
 
@@ -148,7 +150,8 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 | 参数 | 行为 |
 | --- | --- |
-| `steps` | 必填的正整数。原值须为 0 至 `steps` 的整数。表 02 的 `(steps: 7,)` 使用默认矩形。 |
+| `value`<sup>&#42;</sup> | 0 至 `steps` 的整数。表格内由当前单元格提供。 |
+| `steps`<sup>&#42;</sup> | 总格数，取正整数。表 02 的 `(steps: 7,)` 使用默认矩形。 |
 | `shape` | 默认为 `":rect"`。另支持 `":circle"`、`":star"`、`":tetrahedron"`、`image(...)` 或返回单格图形的函数。 |
 | `empty-shape` | 指定未填充位置的图形，取值与 `shape` 相同。默认沿用已填充位置的预设或绘制函数。若 `shape` 为图片，未填充位置默认留空。 |
 | `size`、`gap` | 默认分别为 `2.2mm` 和 `0.8mm`。矩形按列宽平分空间，高度为 `size`。其他图形的边长上限为 `size`，窄列中等比缩小。 |
@@ -159,9 +162,29 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 配色函数逐格接收字典 `s`，包含原值 `s.value`、总格数 `s.steps`、序号 `s.index`（从 1 开始）、填充状态 `s.active`（`s.index <= s.value`）和实际尺寸 `s.size`。绘制函数还可读取解析后的颜色 `s.fill`。图形的宽高应限制在 `s.size` 以内。
 
+## 时间轴设计
+
+[离散时间轴](src/timeline.typ) 使用 `timeline(N, ..轨道)` 排列第 1 至 N 格。`timeline((起点, 终点), ..轨道)` 可指定任意整数闭区间。每列占一个时间单位，方格在轨道名和备注列之间等宽排列。
+
+| 调用或参数 | 作用 |
+| --- | --- |
+| `timeline(范围, ..轨道)` | 范围<sup>&#42;</sup> 后接轨道列表<sup>&#42;</sup>，至少一条轨道，按传入顺序排列 |
+| `track([名称], ..区间, start: 1, note: [])` | 名称<sup>&#42;</sup> 位于轨道左侧。`start` 为首段按时长排列时的起点，默认为 1，与横轴范围无关 |
+| `(格数, [标签], 颜色)` | 格数<sup>&#42;</sup> 为正整数，标签<sup>&#42;</sup> 位于区间下方，颜色默认为 `":klein-blue"` |
+| `interval(起点, 终点, [标签], color: ":klein-blue")` | 起点<sup>&#42;</sup> 和终点<sup>&#42;</sup> 均计入区间，标签<sup>&#42;</sup> 位于区间下方。起止相同表示单格事件。后续时长从终点的下一格起算 |
+| `轨道.next`、`note` | `.next` 为轨道最晚终点加 1，空轨道返回 `none`。`note: auto` 在右列显示该值，空轨道留空。传入内容可自定义备注 |
+| `unit`、`notes` | 分别指定左侧单位和右侧备注列标题，默认为 `[]` |
+| `ticks` | 默认 `auto` 按宽度调整数字间距。正整数指定从起点开始的标注步长，`none` 隐藏数字，方格数量保持不变 |
+| `guide` | 接受单个格号或格号数组，如 `19` 或 `(19, 20, 25)`。在指定格的左边界绘制参考线，并高亮对应的可见刻度。重复格号仅绘制一次，默认值 `none` 和空数组 `()` 均关闭参考线 |
+| `height`、`empty` | 方格高度与空档底色，分别默认为 `7mm` 和 `rgb("#dce5eb")` |
+
+区间按声明顺序定位，再按起点排序。同轨区间允许相邻或留空，禁止重叠和越界。不同轨道可复用同一区间。标签为 `[]` 时隐藏区间文字，颜色支持预设名称或 Typst 颜色。`caption` 与标签遵循图表编号规则。
+
+正文第 15 页图 09 的完整调用位于 [manual.typ](manual.typ) 的 `frame-meter` 区段。第 16 页按用途列出调用语法、默认值与取值范围。样例采用《街头霸王 6》春丽站立中拳（5MP）的帧数据，来源为 [SF6 Frame Data](https://sf6-frame.app/character/chunli) 与 [dood](https://dood.gg/en/street-fighter-6/chunli/frames/)，分格参考 [Frame Meter](https://twitter.com/StreetFighter/status/1570850003559632903)。两条对手轨道复用第 5 帧的接触事件。`guide: (attack.next, hit.next, guard.next)` 分别标记春丽、受击对手和防御对手的首个可行动帧。
+
 ## 数学公式与可视化
 
-[公式与绘图组件](src/formula.typ) 支持数学排版与函数绘图。正文第 15 页用一条公式表示《最终幻想 VII》原版的单体物理伤害，包含攻击力、等级、招式威力、目标防御力和随机整数。样例限定为单次命中，无暴击、额外修正或溢出。公式来源为 [Battle Mechanics FAQ](https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395) 和 [Final Fantasy Inside 的 X1 公式](https://wiki.ffrtt.ru/index.php/FF7/DamageFormula)。
+[公式与绘图组件](src/formula.typ) 支持数学排版与函数绘图。正文第 17 页用一条公式表示《最终幻想 VII》原版的单体物理伤害，包含攻击力、等级、招式威力、目标防御力和随机整数。样例限定为单次命中，无暴击、额外修正或溢出。公式来源为 [Battle Mechanics FAQ](https://gamefaqs.gamespot.com/ps/197341-final-fantasy-vii/faqs/22395) 和 [Final Fantasy Inside 的 X1 公式](https://wiki.ffrtt.ru/index.php/FF7/DamageFormula)。
 
 `formula` 接收块级数学公式，按出现顺序编号。`size` 指定公式字号，默认 16 pt，式（1）设置为 `size: 13pt`。公式超出版心时自动缩小以避开编号。`terms` 为符号与说明组成的二元组数组，`columns` 指定说明列数，默认 3 列。
 
@@ -207,7 +230,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 ### 数据点标记
 
-`style: ":empty"` 关闭连线。`marker` 独立指定采样点形状。默认值 `auto` 和字符串 `":auto"` 均等同于 `":empty"`，即隐藏标记。四种内置形状均默认为空心，后缀 `-fill` 表示实心。正文第 18 页并列展示八种标记及图 10 的完整调用。
+`style: ":empty"` 关闭连线。`marker` 独立指定采样点形状。默认值 `auto` 和字符串 `":auto"` 均等同于 `":empty"`，即隐藏标记。四种内置形状均默认为空心，后缀 `-fill` 表示实心。正文第 20 页并列展示八种标记及图 11 的完整调用。
 
 | 形状 | 空心 | 实心 |
 | --- | --- | --- |
@@ -247,7 +270,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 - `legend` 默认取 `":outside"`，图例位于框外上方。`":outside-bottom"` 表示框外下方，`none` 隐藏图例。图内位置包括 `":top-left"`、`":top-right"`、`":bottom-left"` 和 `":bottom-right"`。图内图例排成一列，图外图例排成一行，空间不足时整组等比缩小。
 - `size: (宽度, 高度)` 指定坐标框尺寸，轴标题、刻度数字和图外图例另占空间。宽度接受长度或可用宽度的百分比，高度接受长度。`auto` 对应 `(100%, 70mm)`。
 
-正文第 16 页“递推公式”对应 [manual.typ](manual.typ) 的 `strength-path` 区段。力量成长函数与分段表共用 `strength-bands` 的八段参数。第 17 页“曲线绘制”对应 `growth-plot` 区段。`plot-des` 按 `growth` 字典的条目顺序为四条曲线分别指定颜色与线型。图 09 中，种子 17、42、99 和 123 依次对应蓝色实线、红色虚线、青绿色点划线和紫色点线。
+正文第 18 页“递推公式”对应 [manual.typ](manual.typ) 的 `strength-path` 区段。力量成长函数与分段表共用 `strength-bands` 的八段参数。第 19 页“曲线绘制”对应 `growth-plot` 区段。`plot-des` 按 `growth` 字典的条目顺序为四条曲线分别指定颜色与线型。图 10 中，种子 17、42、99 和 123 依次对应蓝色实线、红色虚线、青绿色点划线和紫色点线。
 
 样例中 Tifa 的初始力量为 11。`strength-path` 采用乘法同余伪随机数生成器，按式（3）逐级模拟至 99 级。种子仅用于复现手册样例。
 
@@ -259,7 +282,7 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 ### 温度图
 
-`heatmap-des(xs, ys, f)` 在横纵闭区间上计算 `f(x, y)`。每个采样点对应一个色块，首尾刻度位于两端色块的中心。正文第 19 页的图 11 根据图 09 的力量数据和两种武器的攻击力加成估算采样范围。样例的攻击力区间为 24 至 194，等级区间为 1 至 99。
+`heatmap-des(xs, ys, f)` 在横纵闭区间上计算 `f(x, y)`。每个采样点对应一个色块，首尾刻度位于两端色块的中心。正文第 21 页的图 12 根据图 10 的力量数据和两种武器的攻击力加成估算采样范围。样例的攻击力区间为 24 至 194，等级区间为 1 至 99。
 
 ```typst
 #import "src/formula.typ": heatmap-des
@@ -278,6 +301,8 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 | 参数 | 默认值 | 作用 |
 | --- | --- | --- |
+| `xs`<sup>&#42;</sup>、`ys`<sup>&#42;</sup> | — | 横、纵轴的采样区间，均以 `(下限, 上限)` 表示 |
+| `f`<sup>&#42;</sup> | — | 二元函数 `f(x, y)` 返回有限数值 |
 | `title` | `[]` | 整图标题在顶部居中，居中范围包含坐标轴和色标 |
 | `samples` | `auto` | 两端均为整数的轴逐整数采样，含浮点端点的轴取 128 点。整数指定两轴相同的采样数，`(nx, ny)` 分别指定横纵采样数。每轴可取 `auto` 或不小于 2 的整数 |
 | `color` | `":docdes"` | 指定预设色带、至少两种颜色组成的数组或 Typst 渐变。颜色按数值从低到高排列 |
@@ -285,11 +310,11 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 | `colorbar` | `auto` | 自动显示色标。字典配置标题、范围和刻度，`none` 隐藏色标并释放右侧空间 |
 | `size` | `auto` | 坐标框默认尺寸为 `(100%, 94mm)`，宽度和高度与 `plot-des` 的设置方式相同 |
 
-采样点等距分布，包含区间两端。图 11 的 `samples: auto` 等价于 `samples: (171, 99)`。调整采样数会重新计算函数值，步长非整数时采样函数须支持浮点输入。坐标轴刻度与采样密度相互独立。温度图默认仅显示主刻度线，`x: (minor-ticks: true)` 和 `y: (minor-ticks: true)` 分别启用底边和左边的次刻度线。
+采样点等距分布，包含区间两端。图 12 的 `samples: auto` 等价于 `samples: (171, 99)`。调整采样数会重新计算函数值，步长非整数时采样函数须支持浮点输入。坐标轴刻度与采样密度相互独立。温度图默认仅显示主刻度线，`x: (minor-ticks: true)` 和 `y: (minor-ticks: true)` 分别启用底边和左边的次刻度线。
 
 #### 预设色带
 
-正文第 20 页“内置色带”按下表顺序展示全部 11 种色带。`color` 同时作用于图面和色标。除模板默认色带和灰度色带外，预设选自 [Typst 内置色带](https://typst.app/docs/reference/visualize/color/)，选色参考 [Makie 色带目录](https://docs.makie.org/stable/explanations/colors)。
+正文第 22 页“内置色带”按下表顺序展示全部 11 种色带。`color` 同时作用于图面和色标。除模板默认色带和灰度色带外，预设选自 [Typst 内置色带](https://typst.app/docs/reference/visualize/color/)，选色参考 [Makie 色带目录](https://docs.makie.org/stable/explanations/colors)。
 
 | 调用语法 | 低值至高值的颜色变化 | 用途 |
 | --- | --- | --- |
@@ -323,9 +348,9 @@ DocDes 的字符串预设统一以 `:` 开头，如 `":star"`、`":reward"` 和 
 
 `density-des(xs, ys, weight)` 按列显示离散概率分布。横纵坐标为递增的数值数组，`weight(x, y)` 返回非负权重。每格的概率等于该格权重除以所在列的总权重。每列至少有一个正权重。若纵轴仅选取部分取值，组件会在所选范围内重新归一化。
 
-正文第 22 页的图 12 沿用图 09 的初始力量和式（3）的升级规则。假设各级随机整数独立且均匀分布于 1 至 8，`compute-strength` 从 1 级开始递推，合并每次升级后力量相同的结果。图中展示 89 至 99 级的全部可能力量值。每列总概率为 100%，显示值经四舍五入后可能略有偏差。
+正文第 24 页的图 13 沿用图 10 的初始力量和式（3）的升级规则。假设各级随机整数独立且均匀分布于 1 至 8，`compute-strength` 从 1 级开始递推，合并每次升级后力量相同的结果。图中展示 89 至 99 级的全部可能力量值。每列总概率为 100%，显示值经四舍五入后可能略有偏差。
 
-第 23 页展示概率递推、CSV 导入与查询的源码，并以首次递推说明单步概率分配。手册和独立示例均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96。每行记录一个等级的概率分布，概率之和为 1。绘图时，每个等级对应一列。`strength-probability(2, 12)` 返回 `0.375`，即样例中 2 级时力量为 12 的概率为 37.5%。
+第 25 页展示概率递推、CSV 导入与查询的源码，并以首次递推说明单步概率分配。手册和独立示例均通过 Typst 的 `csv` 读取 [strength.csv](data/strength.csv)。首列 `level` 从 1 递增至 99，其余 86 列对应力量值 11 至 96。每行记录一个等级的概率分布，概率之和为 1。绘图时，每个等级对应一列。`strength-probability(2, 12)` 返回 `0.375`，即样例中 2 级时力量为 12 的概率为 37.5%。
 
 常规编译仅需 Typst。升级规则变化后，[导出脚本](tools/export_strength.py) 通过 `typst eval` 调用手册中的递推函数，使用 Python 3 标准库写入 CSV。`--check` 仅校验已有文件。
 
@@ -358,7 +383,7 @@ typst compile --root . --input format=a4 examples/strength-density.typ build/str
 
 `csv(..., row-type: dictionary)` 以首行的列名为键读取记录。采样函数按横、纵坐标查找矩阵中的数值，`heatmap-des` 根据返回值为方格着色。
 
-正文第 24 页说明 [limit-gain.csv](data/limit-gain.csv) 的采样值计算与文件结构，第 25 页展示图 13 和完整的导入与绘图代码。样例以首列 `n` 的值建立行索引。`efficiency(d, n)` 按受击次数 `n`（1 至 8 次）和单次伤害百分数 `d`（1 至 12）查找槽值，再换算为百分比。横坐标 `10` 表示单次伤害占最大 HP 的 10%。图 13 采用 `":mako"` 色带，`norm: ":rev"` 使较高的积累效率对应较深的颜色。
+正文第 26 页说明 [limit-gain.csv](data/limit-gain.csv) 的采样值计算与文件结构，第 27 页展示图 14 和完整的导入与绘图代码。样例以首列 `n` 的值建立行索引。`efficiency(d, n)` 按受击次数 `n`（1 至 8 次）和单次伤害百分数 `d`（1 至 12）查找槽值，再换算为百分比。横坐标 `10` 表示单次伤害占最大 HP 的 10%。图 14 采用 `":mako"` 色带，`norm: ":rev"` 使较高的积累效率对应较深的颜色。
 
 ## 新建策划书
 
@@ -393,7 +418,7 @@ typst compile --root . --input format=a4 examples/strength-density.typ build/str
 | 日期 | 右上角默认显示编译日期。定稿时可在 `docdes.with` 中传入 `date: datetime(year: 2026, month: 12, day: 17)`。 |
 | 字体 | `font-zh` 和 `font-en` 独立设置。英文使用 Typst 的 `latin-in-cjk` 字符覆盖规则，中文标点随中文字体。 |
 | 封面 | `docdes.with` 中的 `title` 写入 PDF 元数据，`cover` 的首个参数显示在封面。`artwork` 参数指定封面插图。 |
-| 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。整行可点击，长目录自动续页。`#contents(depth: 1)` 仅显示章标题。 |
+| 目录 | `#contents()` 独立成页，默认收录章标题和缩进的小节。章号使用 26 pt 的红色 Impact，虚线连接到比标题大 2 pt 的页码，页码字体与页脚共用 `font-page`。`contents-gap` 指定相邻小节的垂直间距，默认为 `4mm`，手册采用 `2.5mm`。整行可点击，长目录自动续页。`#contents(depth: 1)` 仅显示章标题。 |
 | 正文一级标题 | 章号使用 32 pt 的红色 Impact，章名使用 25 pt 的深蓝色正文标题字体。目录与正文共用 `src/docdes.typ` 中 `chapter-row` 的章号字体和颜色，正文单独设置 `number-size`。 |
 | 正文二级标题 | 不编号，标题使用 18 pt 深蓝色文字。左侧为 1.6 mm × 6.4 mm 的琥珀橙竖线（`#D98200`），与文字间隔 3.2 mm。目录保留缩进样式。 |
 | 页脚与脚注 | 封面和目录隐藏页码，不计入总页数。正文从 01 开始，右下角显示正文当前页和总页数，目录条目使用相同的正文页码。正文用 `#footnote[说明]`，注释自动排在当页左下短线下方。无脚注时保留短线。 |
@@ -416,6 +441,7 @@ DocDes/
 │   ├── map-2d.typ         字符映射、方格地图、坐标和图例
 │   ├── table-des.typ      通用表格、列底色、转置与数值格式
 │   ├── segmented-scale.typ 分段刻度、逐格配色与图形绘制
+│   ├── timeline.typ       离散时间轴、轨道与区间
 │   ├── formula.typ        公式编号、变量说明与函数绘图
 │   └── theme.typ          色板与通用文字样式
 ├── assets/
@@ -423,7 +449,8 @@ DocDes/
 │   ├── map/               2D 地图示例的透明 SVG 图标
 │   └── scale/             分段刻度的 SVG 与 PNG 图标
 ├── tests/
-│   └── captions.typ       图表编号、题注与交叉引用测试
+│   ├── captions.typ       图表编号、题注与交叉引用测试
+│   └── timeline.typ       离散区间、刻度与多轨对齐测试
 └── examples/
     ├── game-figures.typ   游戏策划插图示例
     └── strength-density.typ 力量分布独立导出示例

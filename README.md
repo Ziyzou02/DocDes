@@ -29,6 +29,8 @@ typst compile --font-path fonts --input fonts=portable manual.typ
 
 ## 许可与分发
 
-DocDes 的原创代码、模板和文档采用 [MIT 许可证](LICENSE)。[第三方字体](fonts/README.md)沿用各自的许可。第三方游戏素材与数据不在 MIT 授权范围内。
+DocDes 组件库、文档及其他原创文件采用 [MIT 许可证](LICENSE)，其中 [`universe/template/`](universe/template/) 目录单独采用 [MIT-0 许可证](universe/LICENSE-MIT-0)。使用或分发该目录中的模板及其修改版本无需保留署名或许可文本。
+
+[第三方字体](fonts/README.md)沿用各自的许可。上述授权不涵盖第三方游戏素材与数据。
 
 [Typst Universe 候选包](universe/typst.toml)使用 Typst 内置字体，不含手册样例数据。在项目根目录运行 `python tools/prepare_universe.py` 可验证模板初始化、编译模板和 README 示例，并在 `build/universe/` 下生成候选包与预览 PDF。构建环境为 Python 3.11 及以上版本和 Typst 0.15.1。

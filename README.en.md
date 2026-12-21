@@ -33,6 +33,8 @@ Each code listing comes from the same source that renders the example. In [manua
 
 ## License and distribution
 
-The [MIT License](LICENSE) covers original DocDes code, templates and documentation. [Third-party fonts](fonts/README.md) retain their own licenses. The MIT grant excludes third-party game assets and data.
+The [MIT License](LICENSE) covers the component library, documentation and other original DocDes files except for [`universe/template/`](universe/template/). The files in that directory use [MIT-0](universe/LICENSE-MIT-0). Distribution of those files or their modifications requires neither attribution nor a copy of the license.
+
+[Third-party fonts](fonts/README.md) retain their own licenses. Neither grant covers third-party game assets or data.
 
 The [Typst Universe candidate](universe/typst.toml) uses built-in fonts and omits the manual's sample data. From the project root, `python tools/prepare_universe.py` initializes a project, compiles the template and README examples, and writes the package and PDF preview to `build/universe/`. The build uses Python 3.11 or later and Typst 0.15.1.

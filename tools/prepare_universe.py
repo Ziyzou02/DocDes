@@ -23,7 +23,7 @@ def stage_package(dest, entrypoint, starter):
     )
     files = {
         ROOT: ("LICENSE", entrypoint, "assets/docdes.svg", *modules),
-        SOURCE: ("typst.toml", "README.md", starter),
+        SOURCE: ("typst.toml", "README.md", "LICENSE-MIT-0", starter),
     }
     for base, paths in files.items():
         for path in paths:

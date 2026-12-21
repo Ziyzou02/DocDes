@@ -30,3 +30,9 @@ Page numbers start at 01 after the cover and contents. Each chapter links to its
 | 18–28 | [Formulas and visualization](manual.en.typ#L825) | `formula`, `plot-des`, `heatmap-des`, `density-des` |
 
 Each code listing comes from the same source that renders the example. In [manual.en.typ](manual.en.typ), `// region` and `// endregion` mark the boundaries of each example. The CSV table reads [vek-advanced.en.csv](data/vek-advanced.en.csv).
+
+## License and distribution
+
+The [MIT License](LICENSE) covers original DocDes code, templates and documentation. [Third-party fonts](fonts/README.md) retain their own licenses. The MIT grant excludes third-party game assets and data.
+
+The [Typst Universe candidate](universe/typst.toml) uses built-in fonts and omits the manual's sample data. From the project root, `python tools/prepare_universe.py` initializes a project, compiles the template and README examples, and writes the package and PDF preview to `build/universe/`. The build uses Python 3.11 or later and Typst 0.15.1.

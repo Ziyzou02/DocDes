@@ -26,3 +26,9 @@ typst compile --font-path fonts --input fonts=portable manual.typ
 | 18–28 | [公式与可视化](docs/reference.md#公式与可视化) | `formula`、`plot-des`、`heatmap-des`、`density-des` |
 
 [样例源码索引](docs/reference.md#样例源代码定位) 按正文页码列出各图表在 `manual.typ` 中的定位标识。
+
+## 许可与分发
+
+DocDes 的原创代码、模板和文档采用 [MIT 许可证](LICENSE)。[第三方字体](fonts/README.md)沿用各自的许可。第三方游戏素材与数据不在 MIT 授权范围内。
+
+[Typst Universe 候选包](universe/typst.toml)使用 Typst 内置字体，不含手册样例数据。在项目根目录运行 `python tools/prepare_universe.py` 可验证模板初始化、编译模板和 README 示例，并在 `build/universe/` 下生成候选包与预览 PDF。构建环境为 Python 3.11 及以上版本和 Typst 0.15.1。

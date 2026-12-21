@@ -1,0 +1,15 @@
+[package]
+name = "docdes"
+version = "1.0.0"
+entrypoint = "lib.typ"
+authors = ["DocDes contributors <@Ziyzou02>"]
+license = "MIT"
+description = "Game design documents with diagrams, timelines, and plots."
+keywords = ["game design", "GDD", "flowchart", "behavior tree", "timeline"]
+categories = ["report", "visualization"]
+compiler = "0.15.1"
+
+[template]
+path = "template"
+entrypoint = "main.typ"
+thumbnail = "thumbnail.png"

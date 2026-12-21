@@ -1,0 +1,32 @@
+# DocDes · Docs Design
+
+DocDes is an A4 Typst template for game design documents. It supports English and Chinese text, a linked table of contents, automatic numbering and cross-references.
+
+**[Download the English manual (PDF)](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.en.pdf)** · [English template](temp.en.typ) · [Manual source](manual.en.typ) · [Component library](lib.typ) · [Bundled fonts](fonts/) · [Chinese edition](README.md)
+
+## Building the documents
+
+The following commands run from the project root with Typst 0.15.1. The bundled fonts require no system installation.
+
+```sh
+typst compile --font-path fonts --input fonts=portable temp.en.typ
+typst compile --font-path fonts --input fonts=portable manual.en.typ
+```
+
+The first command produces `temp.en.pdf`, a starter document with five sections. The second produces `manual.en.pdf`, the *Game Design Manual*.
+
+The template imports the public components with `#import "lib.typ": *`. The `docdes.with` settings control the title, author and date. The option `lang: "en"` selects English labels for the cover, contents, figures, tables, equations and behavior trees.
+
+## Manual guide
+
+Page numbers start at 01 after the cover and contents. Each chapter links to its source.
+
+| Pages | Chapter | Main components |
+| --- | --- | --- |
+| 01–04 | [Flowcharts](manual.en.typ#L56) | `game-loop`, `flowchart` |
+| 05–07 | [Behavior trees](manual.en.typ#L230) | `behavior-tree` |
+| 08–14 | [Tables and grids](manual.en.typ#L343) | `map2d`, `table-des`, `segmented-scale` |
+| 15–17 | [Timelines](manual.en.typ#L705) | `timeline` |
+| 18–28 | [Formulas and visualization](manual.en.typ#L825) | `formula`, `plot-des`, `heatmap-des`, `density-des` |
+
+Each code listing comes from the same source that renders the example. In [manual.en.typ](manual.en.typ), `// region` and `// endregion` mark the boundaries of each example. The CSV table reads [vek-advanced.en.csv](data/vek-advanced.en.csv).

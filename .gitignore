@@ -1,5 +1,7 @@
 /build/
 /manual.pdf
+/manual.en.pdf
+/temp.en.pdf
 /temp.pdf
 .DS_Store
 Thumbs.db

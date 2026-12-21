@@ -1,5 +1,6 @@
 // 手册共用的排版组件。样例各自导入所需组件，导入语句随样例代码一同展示。
 #import "lib.typ": docdes, cover, contents, diagram, eyebrow, klein-blue, chapter-red, rule, table-des
+#import "src/manual-source.typ": example-listings
 #import "src/theme.typ": portable-fonts
 
 #show: docdes.with(
@@ -13,38 +14,8 @@
 // 样例源代码和 CSV 预览统一使用换行符 LF。
 #let file-text(path) = read(path).replace("\r\n", "\n")
 #let file-lines(path) = file-text(path).split("\n")
-#let source-lines = file-lines("manual.typ")
-
-// 一次索引所有区段标记，避免每个代码块重复扫描整个手册。
-#let source-markers = {
-  let markers = (:)
-  for (index, line) in source-lines.enumerate() {
-    let key = line.trim()
-    if key.starts-with("// region ") or key.starts-with("// endregion ") {
-      if key not in markers { markers.insert(key, index) }
-    }
-  }
-  markers
-}
-
-#let example-source(name) = {
-  let start = source-markers.at("// region " + name, default: none)
-  let end = source-markers.at("// endregion " + name, default: none)
-  assert(start != none and end != none and start < end, message: "找不到完整的样例区段 " + name)
-  let indent = source-lines.at(start).position("//")
-  let lines = source-lines.slice(start + 1, end)
-  lines.map(line => line.slice(calc.min(indent, line.len()))).join("\n").trim()
-}
-
 // 每个样例的代码变量与对应的 region 区段相邻，便于通过“转到定义”定位。
-// 区段内的代码同时用于渲染图表和展示源代码。
-#let example-code(name, size: 9pt, leading: 0.48em) = {
-  let code = raw(example-source(name), lang: "typ", block: true)
-  if size == auto { return code }
-  show raw.where(block: true): set text(size: size)
-  show raw.where(block: true): set par(leading: leading)
-  code
-}
+#let example-code = example-listings(read("manual.typ"), error: "找不到完整的样例区段 ")
 
 // 星号只标注参数名，调用代码保留可复制的原始语法。
 #let required-mark = super(

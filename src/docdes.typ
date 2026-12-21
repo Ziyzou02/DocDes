@@ -91,6 +91,7 @@
   title: none,
   author: (),
   date: auto,
+  lang: "zh",
   margin: (x: 22mm, top: 32mm, bottom: 25mm),
   font-zh: fonts.zh,
   font-en: fonts.en,
@@ -101,17 +102,24 @@
   contents-gap: 4mm,
   body,
 ) = {
+  assert(lang in ("zh", "en"), message: "Supported document languages: zh, en")
+  let en = lang == "en"
+  let labels = if en {
+    (equation: [Eq.], figure: [Figure], table: [Table])
+  } else {
+    (equation: [式], figure: [图], table: [表])
+  }
   set document(title: title, author: author, date: date)
   set text(
-    lang: "zh", region: "CN", size: 11.8pt, fill: body-color,
-    font: ((name: font-en, covers: "latin-in-cjk"), font-zh),
+    lang: lang, region: if en { "US" } else { "CN" }, size: 11.8pt, fill: body-color,
+    font: if en { (font-en, font-zh) } else { ((name: font-en, covers: "latin-in-cjk"), font-zh) },
   )
   set par(leading: 0.87em, spacing: 1em, justify: true)
   show raw: set text(font: (font-code, font-zh))
-  set math.equation(numbering: equation-number, supplement: supplement-label[式])
+  set math.equation(numbering: equation-number, supplement: supplement-label(labels.equation))
   // 公式引用排为“式(3)”，图表引用保留前缀与数字之间的空格。
   show ref: it => {
-    if it.element != none and it.element.func() == math.equation and it.supplement == auto {
+    if not en and it.element != none and it.element.func() == math.equation and it.supplement == auto {
       text(spacing: 0pt, it)
     } else { it }
   }
@@ -147,8 +155,8 @@
   show strong: set text(fill: ink, weight: 650)
   set figure(numbering: two-digits, gap: 2mm)
   set figure.caption(separator: h(2mm))
-  show figure.where(kind: image): set figure(supplement: supplement-label[图])
-  show figure.where(kind: table): set figure(supplement: supplement-label[表])
+  show figure.where(kind: image): set figure(supplement: supplement-label(labels.figure))
+  show figure.where(kind: table): set figure(supplement: supplement-label(labels.table))
   show figure.where(kind: table): set block(breakable: true)
   show figure: render-figure
   show figure.caption: render-caption
@@ -173,19 +181,25 @@
 )
 
 // 封面署名沿用文档作者顺序，长名单在姓名栏内换行。
-#let cover-authors(authors) = grid(
+#let cover-authors(authors, en: false) = grid(
   columns: (auto, auto, 1fr), column-gutter: 4mm, align: horizon,
-  text(11pt, tracking: 0.18em, fill: muted, [作者]),
+  text(11pt, tracking: 0.18em, fill: muted, if en { [BY] } else { [作者] }),
   line(length: 10mm, stroke: 0.9pt + cover-accent),
-  text(15pt, fill: ink, authors.join("、")),
+  text(15pt, fill: ink, authors.join(if en { ", " } else { "、" })),
 )
 
-#let cover-heading(kicker, title, subtitle, authors) = {
+#let cover-heading(kicker, title, subtitle, authors, en: false) = {
   let rows = (
     if kicker != none { cover-label(kicker) },
-    if title != none { text(54pt, weight: 500, tracking: 0.06em, fill: ink, title) },
+    if title != none {
+      text(
+        size: if en { 47pt } else { 54pt },
+        tracking: if en { 0.01em } else { 0.06em },
+        weight: 500, fill: ink, title,
+      )
+    },
     if subtitle != none { cover-label(subtitle, large: true) },
-    if authors.len() > 0 { cover-authors(authors) },
+    if authors.len() > 0 { cover-authors(authors, en: en) },
   )
   grid(columns: (1fr,), row-gutter: 7mm, ..rows.filter(row => row != none))
 }
@@ -204,7 +218,7 @@
   set page(numbering: none)
   [#metadata(none) <docdes-cover>]
   v(0.45fr)
-  context cover-heading(kicker, titles.at(0, default: document.title), subtitle, document.author)
+  context cover-heading(kicker, titles.at(0, default: document.title), subtitle, document.author, en: text.lang == "en")
   if artwork != none {
     v(0.8fr)
     artwork
@@ -218,12 +232,16 @@
 }
 
 /// 独立目录页。长目录自然续页，前后允许已有分页符。
-#let contents(depth: 2, title: [目录]) = {
+#let contents(depth: 2, title: auto) = {
   pagebreak(weak: true)
   set page(numbering: none)
   block(width: 100%, sticky: true, below: 10mm, inset: (top: 4mm))[
-    #text(31pt, fill: ink, weight: 500, title)
-    #h(4mm)#eyebrow[CONTENTS]
+    #context {
+      let en = text.lang == "en"
+      let heading = if title != auto { title } else if en { [Contents] } else { [目录] }
+      let label = text(31pt, fill: ink, weight: 500, heading)
+      if en { label } else { [#label #h(4mm)#eyebrow[CONTENTS]] }
+    }
   ]
   outline(title: none, depth: depth)
   start-body()

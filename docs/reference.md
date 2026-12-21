@@ -18,6 +18,7 @@
 | --- | --- |
 | `title` | 字符串或 Typst 内容，同时用于封面主标题与 PDF 标题。默认值 `none` 省略标题。 |
 | `author` | 单位或个人名称使用字符串。多位作者使用字符串数组，如 `("系统策划组", "战斗策划组")`。封面按输入顺序以顿号分隔，默认值 `()` 隐藏署名。 |
+| `lang` | 默认为 `"zh"`。设置为 `"en"` 时，封面署名、目录标题、图表和公式的引用前缀及行为树节点类型使用英文。 |
 | `date` | 默认值 `auto` 使用编译日期。`datetime(year: 2026, month: 3, day: 7)` 固定页眉日期与 PDF 文档日期。`none` 隐藏页眉日期并省略 PDF 日期。 |
 
 ### 字体配置
@@ -440,13 +441,18 @@ DocDes/
 ├── lib.typ                公开组件统一入口
 ├── temp.typ               新建策划书入口
 ├── manual.typ             《策划案设计手册》入口、图注和样例
+├── manual.en.typ          英文手册入口、图注和样例
+├── temp.en.typ            英文策划书入口
+├── README.en.md           英文编译说明与手册导航
 ├── fonts/                 仓库字体、来源和许可文本
 ├── data/
 │   ├── vek-advanced.csv   表格数据
+│   ├── vek-advanced.en.csv 英文表格数据
 │   ├── strength.csv       力量分布
 │   └── limit-gain.csv     积累效率温度图的槽值矩阵
 ├── src/
 │   ├── docdes.typ         页眉页脚、排版规则、封面和目录
+│   ├── manual-source.typ  中英文手册共用的样例代码提取与排版
 │   ├── figure.typ         图表题注与自动编号
 │   ├── flowchart.typ      圆角节点、箭头、条件分支和 Game Loop
 │   ├── behavior-tree.typ  行为树自动排版与路径高亮

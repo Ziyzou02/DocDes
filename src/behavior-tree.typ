@@ -40,7 +40,7 @@
     block(width: node-width, radius: 2.2mm, stroke: border, fill: s.fill,
       inset: (x: 0.65em, y: 0.6em), breakable: false,
       grid(columns: (auto, auto, 1fr), align: horizon, column-gutter: 0.5em,
-        text(0.8em, weight: 600, fill: s.color, s.tag),
+        text(0.8em, weight: 600, fill: s.color, if text.lang == "en" { n.kind } else { s.tag }),
         line(end: (0pt, 1em), stroke: 0.55pt + s.color),
         align(center, text(fill: if n.kind == "selector" { s.color } else { ink }, n.body)),
       ))

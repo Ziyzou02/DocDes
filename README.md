@@ -2,7 +2,7 @@
 
 DocDes 是一套面向游戏策划的 Typst A4 文档模板，支持中英混排、自动目录、图表编号与交叉引用。
 
-[策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体与许可](fonts/README.md)
+**[下载使用手册（PDF）](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.pdf)** · [策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体与许可](fonts/README.md)
 
 ## 编译文档
 

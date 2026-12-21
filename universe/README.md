@@ -4,6 +4,16 @@ DocDes is an A4 template for game design documents. It combines game loops,
 behavior trees, tile maps, timelines, and data plots with numbered figures,
 tables, and equations. Individual components also work in existing documents.
 
+**[Download the English manual (PDF)](docs/manual.en.pdf)**
+
+The manual pairs diagrams with their Typst source. The package import
+`"@preview/docdes:1.0.0"` replaces `"lib.typ"` in the listings. Examples that
+read CSV files or images require separate assets.
+
+## Preview
+
+![A six-step game loop, a combat behavior tree, a frame timeline, four growth curves, and a damage heatmap with a logarithmic color scale.](docs/preview.png)
+
 ## Project setup
 
 With `@preview/docdes:1.0.0` available, the following commands create a local

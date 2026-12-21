@@ -33,4 +33,6 @@ DocDes 组件库、文档及其他原创文件采用 [MIT 许可证](LICENSE)，
 
 [第三方字体](fonts/README.md)沿用各自的许可。上述授权不涵盖第三方游戏素材与数据。
 
-[Typst Universe 候选包](universe/typst.toml)使用 Typst 内置字体，不含手册样例数据。在项目根目录运行 `python tools/prepare_universe.py` 可验证模板初始化、编译模板和 README 示例，并在 `build/universe/` 下生成候选包与预览 PDF。构建环境为 Python 3.11 及以上版本和 Typst 0.15.1。
+[Typst Universe 候选包](universe/README.md)使用 Typst 内置字体。英文手册和预览图仅用于文档页面，下载包不含这两项及手册样例数据。
+
+构建环境为 Python 3.11 及以上版本和 Typst 0.15.1。在项目根目录运行 `python tools/prepare_universe.py` 可验证模板初始化、编译模板和 README 示例，并在 `build/universe/` 下生成候选包与预览 PDF。附加 `--refresh-docs` 参数可同时更新 `universe/docs/` 中的英文手册和预览图。

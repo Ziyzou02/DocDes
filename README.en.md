@@ -37,4 +37,6 @@ The [MIT License](LICENSE) covers the component library, documentation and other
 
 [Third-party fonts](fonts/README.md) retain their own licenses. Neither grant covers third-party game assets or data.
 
-The [Typst Universe candidate](universe/typst.toml) uses built-in fonts and omits the manual's sample data. From the project root, `python tools/prepare_universe.py` initializes a project, compiles the template and README examples, and writes the package and PDF preview to `build/universe/`. The build uses Python 3.11 or later and Typst 0.15.1.
+The [Typst Universe candidate](universe/README.md) uses built-in fonts. The downloadable package excludes the English manual, the README preview image and the manual's sample data.
+
+The build uses Python 3.11 or later and Typst 0.15.1. From the project root, `python tools/prepare_universe.py` initializes a project, compiles the template and README examples, and writes the package and PDF preview to `build/universe/`. The optional `--refresh-docs` flag also regenerates the English manual and preview image in `universe/docs/`.

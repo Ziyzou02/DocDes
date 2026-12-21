@@ -1,4 +1,6 @@
 *.ttf binary
+*.pdf binary
+*.png binary
 fonts/*/OFL.txt text eol=lf
 fonts/*/copyright text eol=lf
 fonts/*/LICENSE text eol=lf

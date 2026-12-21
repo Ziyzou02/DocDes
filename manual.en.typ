@@ -63,7 +63,7 @@
 
 #v(3mm)
 #let hunt-loop-code = example-code("hunt-loop", size: auto)
-#diagram(caption: [Hunts supply materials for weapon upgrades.#footnote[The loop follows Masahiro Sakurai’s video explanation of this design.]])[
+#let hunt-loop = [
   // region hunt-loop
   #import "lib.typ": game-loop, node, branch
 
@@ -77,8 +77,8 @@
     branch("loot", "quest", [Need more loot]),
   )
   // endregion hunt-loop
-] <fig:hunt-loop>
-
+]
+#diagram(caption: [Hunts supply materials for weapon upgrades.#footnote[The loop follows Masahiro Sakurai’s video explanation of this design.]])[#hunt-loop] <fig:hunt-loop>
 #v(6mm)
 #grid(
   columns: (1fr, 1fr), column-gutter: 10mm,

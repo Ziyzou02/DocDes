@@ -1,5 +1,6 @@
 """Build and test the Typst Universe submission without using the global package cache."""
 
+import argparse
 import re
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "universe"
 OUTPUT = ROOT / "build" / "universe"
+DOCUMENTS = ("docs/manual.en.pdf", "docs/preview.png")
 # The cover and contents precede the page with the game loop and table.
 THUMBNAIL_PAGE = "3"
 
@@ -55,6 +57,32 @@ def validate_package(work, dest, spec, template):
         subprocess.run([*compile_cmd, example, example.with_suffix(".pdf")], check=True)
 
 
+def stage_docs(dest, package, refresh):
+    """Attach the README assets only after testing the package without them."""
+    readme = (dest / "README.md").read_text(encoding="utf-8")
+    for path in DOCUMENTS:
+        if path not in package.get("exclude", []) or f"]({path})" not in readme:
+            raise ValueError(f"{path} must be linked in README.md and excluded in typst.toml")
+
+    (dest / "docs").mkdir()
+    if refresh:
+        flags = ["--ignore-system-fonts", "--font-path", "fonts", "--input", "fonts=portable"]
+        manual, preview = DOCUMENTS
+        subprocess.run(
+            ["typst", "compile", *flags, "manual.en.typ", dest / manual], cwd=ROOT, check=True,
+        )
+        subprocess.run(
+            ["typst", "compile", *flags, "--root", ".", "--ppi", "192",
+             "tools/universe-preview.typ", dest / preview], cwd=ROOT, check=True,
+        )
+        (SOURCE / "docs").mkdir(exist_ok=True)
+        for path in DOCUMENTS:
+            shutil.copyfile(dest / path, SOURCE / path)
+    else:
+        for path in DOCUMENTS:
+            shutil.copyfile(SOURCE / path, dest / path)
+
+
 def copy_package(dest, target):
     """Refuse to mix a new submission with stale or unrelated output files."""
     for file in target.rglob("*"):
@@ -64,6 +92,10 @@ def copy_package(dest, target):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-docs", action="store_true",
+                        help="Rebuild the tracked English manual and README preview.")
+    args = parser.parse_args()
     manifest = tomllib.loads((SOURCE / "typst.toml").read_text(encoding="utf-8"))
     package, template = manifest["package"], manifest["template"]
     name, version = package["name"], package["version"]
@@ -77,6 +109,7 @@ def main():
         dest = work / relative
         stage_package(dest, package["entrypoint"], starter)
         validate_package(work, dest, spec, template)
+        stage_docs(dest, package, args.refresh_docs)
         copy_package(dest, OUTPUT / relative)
         shutil.copyfile(work / "preview.pdf", OUTPUT / "preview.pdf")
         print(f"{spec} ready in {OUTPUT / relative}")

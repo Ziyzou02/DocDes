@@ -8,6 +8,7 @@ description = "Game design documents with diagrams, timelines, and plots."
 keywords = ["game design", "GDD", "flowchart", "behavior tree", "timeline"]
 categories = ["report", "visualization"]
 compiler = "0.15.1"
+exclude = ["docs/manual.en.pdf", "docs/preview.png"]
 
 [template]
 path = "template"

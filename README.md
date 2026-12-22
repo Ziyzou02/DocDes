@@ -2,7 +2,7 @@
 
 DocDes 是一套面向游戏策划的 Typst A4 文档模板，支持中英混排、自动目录、图表编号与交叉引用。
 
-**[下载中文手册（PDF）](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.pdf)** · [English](https://github.com/Ziyzou02/DocDes/tree/master) · [策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体与许可](fonts/README.md)
+**[下载中文手册（PDF）](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.pdf)** · [English](https://github.com/Ziyzou02/DocDes/tree/master) · [策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体来源](fonts/README.md)
 
 本分支 `codex/zh` 提供中文版。英文手册、英文模板和 [Typst Universe 发布文件](https://github.com/Ziyzou02/DocDes/tree/master/universe) 由主分支 `master` 维护。
 
@@ -28,9 +28,3 @@ typst compile --font-path fonts --input fonts=portable manual.typ
 | 18–28 | [公式与可视化](docs/reference.md#公式与可视化) | `formula`、`plot-des`、`heatmap-des`、`density-des` |
 
 [样例源码索引](docs/reference.md#样例源代码定位) 按正文页码列出各图表在 `manual.typ` 中的定位标识。
-
-## 许可与分发
-
-本分支的 DocDes 组件库、文档及其他原创文件采用 [MIT 许可证](LICENSE)。主分支中用于 Typst Universe 的 [`universe/template/`](https://github.com/Ziyzou02/DocDes/tree/master/universe/template) 目录单独采用 [MIT-0 许可证](https://github.com/Ziyzou02/DocDes/blob/master/universe/LICENSE-MIT-0)。
-
-[第三方字体](fonts/README.md)沿用各自的许可。上述授权不涵盖第三方游戏素材与数据。

@@ -12,7 +12,12 @@ read CSV files or images require separate assets.
 
 ## Preview
 
-![A six-step game loop, a combat behavior tree, a frame timeline, four growth curves, and a damage heatmap with a logarithmic color scale.](docs/preview.png)
+![A game loop, a combat behavior tree, a frame timeline, four growth curves, and stacked probability blocks by level. Each color represents a Strength value.](docs/preview.png)
+
+`map2d` draws terrain and units on separate layers. Both maps use the same
+8 × 8 grid. The map on the right adds units through the `overlay` parameter.
+
+![Terrain on the left and the same map with three mechs and four Vek on the right.](docs/map2d.png)
 
 ## Project setup
 

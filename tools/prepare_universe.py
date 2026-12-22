@@ -11,7 +11,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "universe"
 OUTPUT = ROOT / "build" / "universe"
-DOCUMENTS = ("docs/manual.en.pdf", "docs/preview.png")
+MANUAL = "docs/manual.en.pdf"
+# One PNG per page in tools/universe-preview.typ.
+PREVIEWS = ("docs/preview.png", "docs/map2d.png")
+DOCUMENTS = (MANUAL, *PREVIEWS)
 # The cover and contents precede the page with the game loop and table.
 THUMBNAIL_PAGE = "3"
 
@@ -67,14 +70,14 @@ def stage_docs(dest, package, refresh):
     (dest / "docs").mkdir()
     if refresh:
         flags = ["--ignore-system-fonts", "--font-path", "fonts", "--input", "fonts=portable"]
-        manual, preview = DOCUMENTS
         subprocess.run(
-            ["typst", "compile", *flags, "manual.en.typ", dest / manual], cwd=ROOT, check=True,
+            ["typst", "compile", *flags, "manual.en.typ", dest / MANUAL], cwd=ROOT, check=True,
         )
-        subprocess.run(
-            ["typst", "compile", *flags, "--root", ".", "--ppi", "192",
-             "tools/universe-preview.typ", dest / preview], cwd=ROOT, check=True,
-        )
+        for page, preview in enumerate(PREVIEWS, start=1):
+            subprocess.run(
+                ["typst", "compile", *flags, "--root", ".", "--ppi", "192", "--pages", str(page),
+                 "tools/universe-preview.typ", dest / preview], cwd=ROOT, check=True,
+            )
         (SOURCE / "docs").mkdir(exist_ok=True)
         for path in DOCUMENTS:
             shutil.copyfile(dest / path, SOURCE / path)
@@ -94,7 +97,7 @@ def copy_package(dest, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh-docs", action="store_true",
-                        help="Rebuild the tracked English manual and README preview.")
+                        help="Rebuild the tracked English manual and README previews.")
     args = parser.parse_args()
     manifest = tomllib.loads((SOURCE / "typst.toml").read_text(encoding="utf-8"))
     package, template = manifest["package"], manifest["template"]

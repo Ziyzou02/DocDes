@@ -4,6 +4,8 @@ DocDes is an A4 Typst template for game design documents. It supports English an
 
 **[Download the English manual (PDF)](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.en.pdf)** · [English template](temp.typ) · [Manual source](manual.typ) · [Component library](lib.typ) · [Component reference](docs/reference.md) · [Bundled fonts](fonts/) · [中文版](https://github.com/Ziyzou02/DocDes/tree/codex/zh)
 
+![](universe/docs/map2d.png)
+
 ## Building the documents
 
 The following commands run from the project root with Typst 0.15.1. The bundled fonts require no system installation.

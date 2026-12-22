@@ -75,12 +75,7 @@
 #pagebreak()
 
 #grid(
-  columns: (1fr, 1fr), column-gutter: 8mm, row-gutter: 3mm,
-  heading[Terrain], heading[Unit overlay],
-  map2d(terrain, bay,
-    legend: (".": [Plain], "~": [Water], "F": [Forest], "M": [Mountain]),
-  ),
-  map2d(terrain + ("A": mech, "V": enemy), bay,
-    overlay: units, legend: ("A": [Mech], "V": [Vek], "C": [Building]),
-  ),
+  columns: (1fr, 1fr), column-gutter: 7mm,
+  map2d(terrain, bay, axes: false),
+  map2d(terrain + ("A": mech, "V": enemy), bay, overlay: units, axes: false),
 )

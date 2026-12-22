@@ -2,7 +2,9 @@
 
 DocDes 是一套面向游戏策划的 Typst A4 文档模板，支持中英混排、自动目录、图表编号与交叉引用。
 
-**[下载使用手册（PDF）](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.pdf)** · [English](README.en.md) · [策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体与许可](fonts/README.md)
+**[下载中文手册（PDF）](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.pdf)** · [English](https://github.com/Ziyzou02/DocDes/tree/master) · [策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体与许可](fonts/README.md)
+
+本分支 `codex/zh` 提供中文版。英文手册、英文模板和 [Typst Universe 发布文件](https://github.com/Ziyzou02/DocDes/tree/master/universe) 由主分支 `master` 维护。
 
 ## 编译文档
 
@@ -29,10 +31,6 @@ typst compile --font-path fonts --input fonts=portable manual.typ
 
 ## 许可与分发
 
-DocDes 组件库、文档及其他原创文件采用 [MIT 许可证](LICENSE)，其中 [`universe/template/`](universe/template/) 目录单独采用 [MIT-0 许可证](universe/LICENSE-MIT-0)。使用或分发该目录中的模板及其修改版本无需保留署名或许可文本。
+本分支的 DocDes 组件库、文档及其他原创文件采用 [MIT 许可证](LICENSE)。主分支中用于 Typst Universe 的 [`universe/template/`](https://github.com/Ziyzou02/DocDes/tree/master/universe/template) 目录单独采用 [MIT-0 许可证](https://github.com/Ziyzou02/DocDes/blob/master/universe/LICENSE-MIT-0)。
 
 [第三方字体](fonts/README.md)沿用各自的许可。上述授权不涵盖第三方游戏素材与数据。
-
-[Typst Universe 候选包](universe/README.md)使用 Typst 内置字体。英文手册和预览图仅用于文档页面，下载包不含这两项及手册样例数据。
-
-构建环境为 Python 3.11 及以上版本和 Typst 0.15.1。在项目根目录运行 `python tools/prepare_universe.py` 可验证模板初始化、编译模板和 README 示例，并在 `build/universe/` 下生成候选包与预览 PDF。附加 `--refresh-docs` 参数可同时更新 `universe/docs/` 中的英文手册和预览图。

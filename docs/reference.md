@@ -441,13 +441,9 @@ DocDes/
 ├── lib.typ                公开组件统一入口
 ├── temp.typ               新建策划书入口
 ├── manual.typ             《策划案设计手册》入口、图注和样例
-├── manual.en.typ          英文手册入口、图注和样例
-├── temp.en.typ            英文策划书入口
-├── README.en.md           英文编译说明与手册导航
 ├── fonts/                 仓库字体、来源和许可文本
 ├── data/
 │   ├── vek-advanced.csv   表格数据
-│   ├── vek-advanced.en.csv 英文表格数据
 │   ├── strength.csv       力量分布
 │   └── limit-gain.csv     积累效率温度图的槽值矩阵
 ├── src/

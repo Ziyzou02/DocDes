@@ -12,7 +12,7 @@ read CSV files or images require separate assets.
 
 ## Preview
 
-![A game loop, a combat behavior tree, a frame timeline, four growth curves, and stacked probability blocks by level. Each color represents a Strength value.](docs/preview.png)
+![A game loop, a combat behavior tree, a frame timeline, four growth curves, and a density plot showing the probability of each Strength value at levels 89–99.](docs/preview.png)
 
 ![](docs/map2d.png)
 
@@ -90,10 +90,3 @@ Both are optional. The default contents depth includes chapters and sections.
 
 The template exports the colors `ink`, `muted`, `rule`, `accent`, `amber`,
 `klein-blue`, `chapter-red`, and `glacier-gray` for custom diagrams and text.
-
-## License
-
-The [MIT License](LICENSE) covers the component library and all other package
-files outside `template/`. The files in `template/` use
-[MIT No Attribution (MIT-0)](LICENSE-MIT-0). These starter files may be
-modified and redistributed without attribution or a copy of the license.

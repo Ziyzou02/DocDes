@@ -33,11 +33,7 @@ Page numbers start at 01 after the cover and contents. Each chapter links to its
 
 Each code listing comes from the same source that renders the example. In [manual.typ](manual.typ), `// region` and `// endregion` mark the boundaries of each example. The CSV table reads [vek-advanced.csv](data/vek-advanced.csv).
 
-## License and distribution
-
-The [MIT License](LICENSE) covers the component library, documentation and other original DocDes files except for [`universe/template/`](universe/template/). The files in that directory use [MIT-0](universe/LICENSE-MIT-0). Distribution of those files or their modifications requires neither attribution nor a copy of the license.
-
-[Third-party fonts](fonts/README.md) retain their own licenses. Neither grant covers third-party game assets or data.
+## Packaging for Typst Universe
 
 The [Typst Universe candidate](universe/README.md) uses built-in fonts. The downloadable package excludes the English manual, the README preview images and the manual's sample data.
 

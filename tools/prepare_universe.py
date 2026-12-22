@@ -71,7 +71,7 @@ def stage_docs(dest, package, refresh):
     if refresh:
         flags = ["--ignore-system-fonts", "--font-path", "fonts", "--input", "fonts=portable"]
         subprocess.run(
-            ["typst", "compile", *flags, "manual.en.typ", dest / MANUAL], cwd=ROOT, check=True,
+            ["typst", "compile", *flags, "manual.typ", dest / MANUAL], cwd=ROOT, check=True,
         )
         for page, preview in enumerate(PREVIEWS, start=1):
             subprocess.run(

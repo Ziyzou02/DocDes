@@ -8,7 +8,7 @@
 #let foam = rgb("#e5f4ee")
 #let sand = rgb("#fff1d6")
 
-// 以 1000 个单位作为图宽。几何图形随版心缩放，标签沿用正文的中英文字体。
+// Geometry scales from a width of 1000 units. Labels inherit the document fonts.
 #let drawing(height, draw, fill: mist) = layout(size => {
   let u = size.width / 1000
   let at(x, y, body) = place(top + left, dx: x * u, dy: y * u, body)
@@ -43,19 +43,19 @@
 })
 
 #let loop-chart() = drawing(342, (panel, path, at, u) => {
-  for (i, label) in ([观察巡灯], [投石引开], [穿过石桥], [取芯撤离]).enumerate() {
+  for (i, label) in ([Watch patrol], [Distract], [Cross bridge], [Grab core]).enumerate() {
     let x = 38 + i * 252
     panel(x, 55, 168, 78, body: label, bg: if i == 3 { jade } else { white }, radius: 7)
     if i < 3 { path(((x + 168, 94), (x + 246, 94)), color: jade, weight: 4) }
   }
   path(((626, 133), (626, 240), (460, 240)), color: gold)
-  panel(637, 163, 311, 45, body: [被发现，退回掩体], color: gold, font: 9pt)
-  panel(290, 204, 166, 72, body: [甩开追击], bg: gold, radius: 7)
+  panel(637, 163, 311, 45, body: [Spotted, take cover], color: gold, font: 9pt)
+  panel(290, 204, 166, 72, body: [Evade], bg: gold, radius: 7)
   path(((290, 240), (122, 240), (122, 139)), color: gold)
-  panel(131, 264, 166, 44, body: [重新观察], color: gold, font: 9pt)
+  panel(131, 264, 166, 44, body: [Reassess], color: gold, font: 9pt)
 }, fill: night)
 
-// 关卡数据以格心为坐标，原点为左上角第一格。
+// Coordinates refer to tile centers, starting at the upper left.
 #let bridge-map() = drawing(494, (panel, path, at, u) => {
   let point(x, y) = (20 + 60 * x, 12 + 60 * y)
   for x in range(1, 16) {
@@ -91,24 +91,24 @@
   }
 })
 
-// 两条感知轨道共享同一时钟，每格代表一次采样。
+// Both tracks share a clock. One cell represents one sample.
 #let samples() = drawing(301, (panel, path, at, u) => {
   for i in range(12) {
     let x = 188 + 64 * i
     panel(x, 25, 55, 41, body: str(i + 1), color: muted, font: 8.5pt)
     let seen = i != 3
     let count = if i < 3 { i + 1 } else { i - 3 }
-    panel(x, 76, 55, 57, body: if seen { [见] } else { [遮] },
+    panel(x, 76, 55, 57, body: if seen { [Y] } else { [N] },
       bg: if seen { white } else { ink }, color: if seen { accent } else { white }, font: 9pt)
     panel(x, 144, 55, 57, body: str(count),
       bg: if count == 8 { coral } else if seen { accent } else { white },
       color: if seen { white } else { muted })
   }
-  for (i, label) in ([采样序号], [视线], [连续计数]).enumerate() {
+  for (i, label) in ([Sample], [Visible], [Streak]).enumerate() {
     panel(20, (17, 76, 144).at(i), 150, 57, body: label, font: 9pt)
   }
-  panel(183, 223, 251, 50, body: [遮挡后归零], color: muted, font: 9pt)
-  panel(444, 223, 502, 50, body: [连续看见 8 次，进入追击], color: coral, bg: white, font: 9pt)
+  panel(183, 223, 251, 50, body: [Reset on cover], color: muted, font: 9pt)
+  panel(444, 223, 502, 50, body: [Chase after 8 visible samples], color: coral, bg: white, font: 9pt)
 })
 
 #let states() = drawing(432, (panel, path, at, u) => {
@@ -117,18 +117,18 @@
     path(points, color: color, weight: 3)
     panel(x, y, w, 42, body: label, color: color, font: 9pt)
   }
-  node(66, 55, [巡逻], white)
-  node(758, 55, [查声], sand)
-  node(66, 307, [搜索], foam)
-  node(758, 307, [追击], gold)
-  edge(((242, 90), (752, 90)), 374, 40, [听到落石], w: 250)
+  node(66, 55, [Patrol], white)
+  node(758, 55, [Inspect], sand)
+  node(66, 307, [Search], foam)
+  node(758, 307, [Chase], gold)
+  edge(((242, 90), (752, 90)), 374, 40, [Rockfall], w: 250)
   path(((844, 55), (844, 21), (155, 21), (155, 49)), color: jade)
-  panel(258, 1, 161, 41, body: [查声结束], bg: night, color: jade, font: 9pt)
-  edge(((154, 307), (154, 132)), 164, 196, [搜索超时], w: 166)
-  edge(((758, 342), (248, 342)), 350, 351, [视野丢失 1.5 s], w: 300)
-  edge(((846, 126), (846, 300)), 650, 189, [锁定玩家], color: gold)
-  edge(((242, 307), (758, 126)), 285, 154, [听到落石], w: 165)
-  panel(330, 247, 390, 52, body: [任一非追击状态锁定即追击], color: gold, font: 9pt)
+  panel(258, 1, 161, 41, body: [Checked], bg: night, color: jade, font: 9pt)
+  edge(((154, 307), (154, 132)), 164, 196, [Timeout], w: 166)
+  edge(((758, 342), (248, 342)), 350, 351, [Unseen for 1.5 s], w: 300)
+  edge(((846, 126), (846, 300)), 650, 189, [Target seen], color: gold)
+  edge(((242, 307), (758, 126)), 285, 154, [Rockfall], w: 165)
+  panel(330, 247, 390, 52, body: [Chase on target lock], color: gold, font: 9pt)
 }, fill: night)
 
 #let timing() = drawing(303, (panel, path, at, u) => {
@@ -137,17 +137,17 @@
     panel(x(t) - 28, 12, 56, 51, body: str(t), font: 9pt, color: muted)
     path(((x(t), 68), (x(t), 267)), color: rule, weight: 1.6, arrow: false)
   }
-  panel(15, 84, 130, 68, body: [机械鹭])
-  panel(15, 176, 130, 68, body: [玩家])
+  panel(15, 84, 130, 68, body: [Heron])
+  panel(15, 176, 130, 68, body: [Player])
   let span(a, b, row, color, label) = panel(x(a), 84 + row * 92, (b - a) * 90, 68,
     body: label, bg: color, color: if color == gold { ink } else { white }, font: 9pt)
-  span(0, 3, 0, amber, [前往 B])
-  span(3, 7, 0, gold, [原地查声])
-  span(7, 9, 0, muted, [归队])
-  span(0, 2, 1, ink, [等待])
-  span(2, 6, 1, accent, [绕箱过桥])
-  span(6, 7, 1, ink, [取芯])
-  span(7, 8.2, 1, accent, [撤离])
+  span(0, 3, 0, amber, [Go to B])
+  span(3, 7, 0, gold, [Inspect])
+  span(7, 9, 0, muted, [Return])
+  span(0, 2, 1, ink, [Wait])
+  span(2, 6, 1, accent, [Cross bridge])
+  span(6, 7, 1, ink, [Take])
+  span(7, 8.2, 1, accent, [Exit])
   path(((x(8.2), 245), (x(8.2), 266)), color: coral, arrow: false)
   panel(x(8.2) - 50, 261, 100, 41, body: [8.2 s], color: coral, font: 8.5pt)
 })

@@ -1,38 +1,42 @@
 # DocDes · Docs Design
 
-DocDes 是一套面向游戏策划的 Typst A4 文档模板，支持中英混排、自动目录、图表编号与交叉引用。
+DocDes is an A4 Typst template for game design documents. It supports English and Chinese text, a linked table of contents, automatic numbering and cross-references.
 
-**[下载使用手册（PDF）](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.pdf)** · [English](README.en.md) · [策划书模板](temp.typ) · [手册源码](manual.typ) · [组件参考](docs/reference.md) · [字体与许可](fonts/README.md)
+**[Download the English manual (PDF)](https://github.com/Ziyzou02/DocDes/releases/latest/download/manual.en.pdf)** · [English template](temp.typ) · [Manual source](manual.typ) · [Component library](lib.typ) · [Component reference](docs/reference.md) · [Bundled fonts](fonts/) · [中文版](https://github.com/Ziyzou02/DocDes/tree/codex/zh)
 
-## 编译文档
+## Building the documents
 
-项目已通过 Typst 0.15.1 验证。以下命令在项目根目录执行，使用仓库附带的字体，无需另行安装。
+The following commands run from the project root with Typst 0.15.1. The bundled fonts require no system installation.
 
 ```sh
 typst compile --font-path fonts --input fonts=portable temp.typ
 typst compile --font-path fonts --input fonts=portable manual.typ
 ```
 
-`temp.pdf` 为策划书，`manual.pdf` 为《策划案设计手册》。[temp.typ](temp.typ) 通过 `#import "lib.typ": *` 导入组件，`docdes.with` 统一设置标题、作者和日期。
+The first command produces `temp.pdf`, a starter document with five sections. The second produces `manual.pdf`, the *Game Design Manual*.
 
-## 手册导航
+The template imports the public components with `#import "lib.typ": *`. The `docdes.with` settings control the title, author and date. The option `lang: "en"` selects English labels for the cover, contents, figures, tables, equations and behavior trees.
 
-| 正文页 | 章节 | 主要组件 |
+## Manual guide
+
+Page numbers start at 01 after the cover and contents. Each chapter links to its source.
+
+| Pages | Chapter | Main components |
 | --- | --- | --- |
-| 01–04 | [流程图设计](docs/reference.md#流程图设计) | `game-loop`、`flowchart` |
-| 05–07 | [行为树设计](docs/reference.md#行为树设计) | `behavior-tree` |
-| 08–14 | [表格设计](docs/reference.md#表格设计) | `map2d`、`table-des`、`segmented-scale` |
-| 15–17 | [时间轴设计](docs/reference.md#时间轴设计) | `timeline` |
-| 18–28 | [公式与可视化](docs/reference.md#公式与可视化) | `formula`、`plot-des`、`heatmap-des`、`density-des` |
+| 01–04 | [Flowcharts](manual.typ#L56) | `game-loop`, `flowchart` |
+| 05–07 | [Behavior trees](manual.typ#L230) | `behavior-tree` |
+| 08–14 | [Tables and grids](manual.typ#L343) | `map2d`, `table-des`, `segmented-scale` |
+| 15–17 | [Timelines](manual.typ#L705) | `timeline` |
+| 18–28 | [Formulas and visualization](manual.typ#L825) | `formula`, `plot-des`, `heatmap-des`, `density-des` |
 
-[样例源码索引](docs/reference.md#样例源代码定位) 按正文页码列出各图表在 `manual.typ` 中的定位标识。
+Each code listing comes from the same source that renders the example. In [manual.typ](manual.typ), `// region` and `// endregion` mark the boundaries of each example. The CSV table reads [vek-advanced.csv](data/vek-advanced.csv).
 
-## 许可与分发
+## License and distribution
 
-DocDes 组件库、文档及其他原创文件采用 [MIT 许可证](LICENSE)，其中 [`universe/template/`](universe/template/) 目录单独采用 [MIT-0 许可证](universe/LICENSE-MIT-0)。使用或分发该目录中的模板及其修改版本无需保留署名或许可文本。
+The [MIT License](LICENSE) covers the component library, documentation and other original DocDes files except for [`universe/template/`](universe/template/). The files in that directory use [MIT-0](universe/LICENSE-MIT-0). Distribution of those files or their modifications requires neither attribution nor a copy of the license.
 
-[第三方字体](fonts/README.md)沿用各自的许可。上述授权不涵盖第三方游戏素材与数据。
+[Third-party fonts](fonts/README.md) retain their own licenses. Neither grant covers third-party game assets or data.
 
-[Typst Universe 候选包](universe/README.md)使用 Typst 内置字体。英文手册和预览图仅用于文档页面，下载包不含这两项及手册样例数据。
+The [Typst Universe candidate](universe/README.md) uses built-in fonts. The downloadable package excludes the English manual, the README preview images and the manual's sample data.
 
-构建环境为 Python 3.11 及以上版本和 Typst 0.15.1。在项目根目录运行 `python tools/prepare_universe.py` 可验证模板初始化、编译模板和 README 示例，并在 `build/universe/` 下生成候选包与预览 PDF。附加 `--refresh-docs` 参数可同时更新 `universe/docs/` 中的英文手册和预览图。
+The build uses Python 3.11 or later and Typst 0.15.1. From the project root, `python tools/prepare_universe.py` initializes a project, compiles the template and README examples, and writes the package and PDF preview to `build/universe/`. The optional `--refresh-docs` flag also regenerates the English manual and preview images in `universe/docs/`.

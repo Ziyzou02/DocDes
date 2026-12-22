@@ -1,6 +1,6 @@
 // typst compile --root . tests/captions.typ build/captions.pdf
 #import "../lib.typ": *
-#show: docdes.with()
+#show: docdes.with(lang: "en")
 
 #let headers = ([ID], [HP])
 #let rows = (([A], 2), ([B], 3))
@@ -12,7 +12,7 @@
 #table-des(headers, rows, caption: [数值]) <tab:values>
 #table-des(headers, rows, caption: [])
 #table-des(headers, rows, caption: none)
-#table-des(csv("../data/vek-advanced.csv"), fields: ("名称", "HP"), limit: 1) <tab:csv>
+#table-des(csv("../data/vek-advanced.csv"), fields: ("Name", "HP"), limit: 1) <tab:csv>
 #diagram(kind: table)[组合表格][#table-des(headers, rows)] <tab:group>
 @tab:xy_table @tab:values @tab:csv @tab:group
 

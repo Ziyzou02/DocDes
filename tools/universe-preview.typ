@@ -1,6 +1,6 @@
 // Render the manual's live figures and frame data at README width.
 #import "../lib.typ": ink, muted, amber, rule, glacier-gray, timeline, map2d
-#import "../manual.en.typ": (
+#import "../manual.typ": (
   hunt-loop, combat-tree, attack, hit, guard, growth-plot, strength-probability,
   terrain, bay, mech, enemy, units,
 )
